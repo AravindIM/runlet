@@ -12,10 +12,10 @@ cargo run
 Contact me at: aravindim@yahoo.com
 
 ## Roadmap
-- [_] push instructions
-- [_] pop instructions
-- [_] math instructions
-- [_] standard io instuctions
+- [ ] push instructions
+- [ ] pop instructions
+- [ ] math instructions
+- [ ] standard io instuctions
 
 ## Contributing
 - Open to contributions
