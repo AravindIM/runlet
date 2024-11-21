@@ -6,4 +6,8 @@ impl Machine {
     pub fn new() -> Machine {
         Machine { stack: vec![] }
     }
+
+    pub fn push(&mut self, word: String) {
+        self.stack.push(word);
+    }
 }
