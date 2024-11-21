@@ -1,4 +1,5 @@
 use core::fmt;
+use std::fmt::Display;
 
 pub struct Machine {
     stack: Vec<String>,
@@ -33,4 +34,15 @@ pub enum MachineException {
     MalformedInstruction,
     MalformedOperand,
     UnknownInstruction,
+}
+
+impl Display for MachineException {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            MachineException::StackUnderflow => write!(f, "Stack Overflow Exception"),
+            MachineException::MalformedInstruction => write!(f, "Malformed Instruction Exception"),
+            MachineException::MalformedOperand => write!(f, "Malformed Operand Exception"),
+            MachineException::UnknownInstruction => write!(f, "Unknown Instruction Exception"),
+        }
+    }
 }
