@@ -11,7 +11,7 @@ fn main() -> Result<()> {
                 let input = line.as_str();
                 rl.add_history_entry(input)?;
                 let instruction = input.split_whitespace();
-                if instruction.count() > 2 {
+                if instruction.count() != 2 {
                     println!("ERROR: Malformed instruction - {}", line);
                 } else {
                     println!("ERROR: Unknown instruction - {}", line);

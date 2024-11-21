@@ -1,3 +1,4 @@
+#[derive(Debug)]
 pub struct Machine {
     stack: Vec<String>,
 }
