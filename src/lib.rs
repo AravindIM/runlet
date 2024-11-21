@@ -11,3 +11,7 @@ impl Machine {
         self.stack.push(word);
     }
 }
+
+pub enum MachineError {
+    StackUnderflow,
+}
