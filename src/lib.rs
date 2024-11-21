@@ -1,4 +1,5 @@
-#[derive(Debug)]
+use core::fmt;
+
 pub struct Machine {
     stack: Vec<String>,
 }
@@ -18,6 +19,12 @@ impl Machine {
             Some(word) => Ok(word),
             None => Err(MachineError::StackUnderflow),
         }
+    }
+}
+
+impl fmt::Debug for Machine {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.stack.iter()).finish()
     }
 }
 
