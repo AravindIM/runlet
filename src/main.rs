@@ -1,7 +1,8 @@
 use runlet::Machine;
-use rustyline::{error::ReadlineError, DefaultEditor, Result};
+use rustyline::{error::ReadlineError, DefaultEditor};
 
-fn main() -> Result<()> {
+fn main() -> rustyline::Result<()> {
+    let mut machine = Machine::new();
     let mut rl = DefaultEditor::new()?;
     println!("Welcome to Runlet!");
     loop {
@@ -10,11 +11,21 @@ fn main() -> Result<()> {
             Ok(line) => {
                 let input = line.as_str();
                 rl.add_history_entry(input)?;
-                let instruction = input.split_whitespace();
-                if instruction.count() != 2 {
+                let instruction: Vec<String> = input
+                    .split_whitespace()
+                    .map(|word| word.to_string())
+                    .collect();
+                if instruction.len() != 2 {
                     println!("ERROR: Malformed instruction - {}", line);
                 } else {
-                    println!("ERROR: Unknown instruction - {}", line);
+                    let operation = instruction.get(0).unwrap().to_lowercase();
+                    let operand = instruction.get(1).unwrap().to_string();
+                    if operation == "push" {
+                        machine.push(operand);
+                        dbg!(&machine);
+                    } else {
+                        println!("ERROR: Unknown instruction - {}", operation);
+                    }
                 }
             }
             Err(ReadlineError::Interrupted) => {
