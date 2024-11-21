@@ -13,11 +13,11 @@ impl Machine {
         self.stack.push(word);
     }
 
-    pub fn pop(&mut self) -> Result<String, MachineError> {
+    pub fn pop(&mut self) -> Result<String, MachineException> {
         let element = self.stack.pop();
         match element {
             Some(word) => Ok(word),
-            None => Err(MachineError::StackUnderflow),
+            None => Err(MachineException::StackUnderflow),
         }
     }
 }
@@ -28,6 +28,9 @@ impl fmt::Debug for Machine {
     }
 }
 
-pub enum MachineError {
+pub enum MachineException {
     StackUnderflow,
+    MalformedInstruction,
+    MalformedOperand,
+    UnknownInstruction,
 }
