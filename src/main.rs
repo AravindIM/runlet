@@ -1,3 +1,4 @@
+use runlet::Machine;
 use rustyline::{error::ReadlineError, DefaultEditor, Result};
 
 fn main() -> Result<()> {
