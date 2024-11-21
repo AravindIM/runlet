@@ -7,8 +7,14 @@ fn main() -> Result<()> {
         let readline = rl.readline(">> ");
         match readline {
             Ok(line) => {
-                rl.add_history_entry(line.as_str())?;
-                println!("ERROR: Unknown instruction - {}", line);
+                let input = line.as_str();
+                rl.add_history_entry(input)?;
+                let instruction = input.split_whitespace();
+                if instruction.count() > 2 {
+                    println!("ERROR: Malformed instruction - {}", line);
+                } else {
+                    println!("ERROR: Unknown instruction - {}", line);
+                }
             }
             Err(ReadlineError::Interrupted) => {
                 println!("ERROR: Keyboard Interrupt!");
