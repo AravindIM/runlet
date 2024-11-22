@@ -46,6 +46,64 @@ impl Debug for InterpreterError {
     }
 }
 
+fn parse_string(raw_string: &str) -> Result<String, InterpreterError> {
+    enum ParseState {
+        BeforeQuote,
+        InsideQuote,
+        AfterQuote,
+    }
+    let mut result = String::new();
+    let mut chars = raw_string.chars().peekable();
+    let mut parse_state = ParseState::BeforeQuote;
+    while let Some(c) = chars.next() {
+        match parse_state {
+            ParseState::BeforeQuote => {
+                if c == '"' {
+                    parse_state = ParseState::InsideQuote;
+                } else {
+                    return Err(MachineException::MalformedOperand.into());
+                }
+            }
+            ParseState::InsideQuote => {
+                if c == '\\' {
+                    match chars.next() {
+                        Some('n') => {
+                            result.push('\n');
+                        }
+                        Some('r') => {
+                            result.push('\r');
+                        }
+                        Some('t') => {
+                            result.push('\t');
+                        }
+                        Some('\\') => {
+                            result.push('\\');
+                        }
+                        Some('"') => {
+                            result.push('"');
+                        }
+                        Some('0') => {
+                            result.push('\0');
+                        }
+                        _ => return Err(MachineException::MalformedOperand.into()),
+                    }
+                } else if c == '"' {
+                    parse_state = ParseState::AfterQuote;
+                } else {
+                    result.push(c);
+                }
+            }
+            ParseState::AfterQuote => {
+                return Err(MachineException::MalformedOperand.into());
+            }
+        }
+    }
+    match parse_state {
+        ParseState::AfterQuote => Ok(result),
+        _ => Err(MachineException::MalformedOperand.into()),
+    }
+}
+
 fn run_interpreter() -> Result<(), InterpreterError> {
     let mut machine = Machine::new();
     let mut rl = DefaultEditor::new()?;
@@ -54,17 +112,15 @@ fn run_interpreter() -> Result<(), InterpreterError> {
         let line = rl.readline(">> ")?;
         let input = line.as_str();
         rl.add_history_entry(input)?;
-        let instruction: Vec<String> = input
-            .split_whitespace()
-            .map(|word| word.to_string())
-            .collect();
+        let instruction: Vec<String> = input.splitn(2, ' ').map(|word| word.to_string()).collect();
         if instruction.len() != 2 {
             return Err(MachineException::MalformedInstruction.into());
         } else {
             let operation = instruction.get(0).unwrap().to_lowercase();
             let operand = instruction.get(1).unwrap().to_string();
             if operation == "push" {
-                machine.push(operand);
+                let formatted_string = parse_string(&operand)?;
+                machine.push(formatted_string);
                 dbg!(&machine);
             } else {
                 return Err(MachineException::UnknownInstruction.into());
