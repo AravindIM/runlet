@@ -31,8 +31,12 @@ impl InstructionTable {
     fn push(machine: &mut Machine, operand: Option<String>) -> Result<(), MachineException> {
         match operand {
             Some(operand) => {
-                let formatted_string = parse_string(&operand)?;
-                machine.push(formatted_string);
+                if operand.parse::<f64>().is_ok() {
+                    machine.push(operand);
+                } else {
+                    let formatted_string = parse_string(&operand)?;
+                    machine.push(formatted_string);
+                }
                 dbg!(&machine);
                 Ok(())
             }
