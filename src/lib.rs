@@ -1,5 +1,5 @@
 use core::fmt;
-use std::fmt::Display;
+use std::fmt::Debug;
 
 pub struct Machine {
     stack: Vec<String>,
@@ -36,7 +36,7 @@ pub enum MachineException {
     UnknownInstruction,
 }
 
-impl Display for MachineException {
+impl Debug for MachineException {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             MachineException::StackUnderflow => write!(f, "Stack Overflow Exception"),
