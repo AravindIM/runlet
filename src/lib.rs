@@ -25,7 +25,7 @@ impl Machine {
 
 impl fmt::Debug for Machine {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_list().entries(self.stack.iter()).finish()
+        f.debug_list().entries(self.stack.iter().rev()).finish()
     }
 }
 
