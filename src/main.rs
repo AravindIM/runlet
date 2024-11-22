@@ -1,4 +1,4 @@
-use std::fmt::{Debug, Display};
+use std::fmt::Debug;
 
 use runlet::{Machine, MachineException};
 use rustyline::{error::ReadlineError, DefaultEditor};
@@ -10,12 +10,12 @@ enum InterpreterError {
     MachineException(MachineException),
 }
 
-impl Display for InterpreterError {
+impl Debug for InterpreterError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Crash => write!(f, "Interpreter Crashed"),
-            Self::MachineException(e) => write!(f, "{:?}", e),
-            Self::KeyboardInterrupt => write!(f, "Keyboard Interrupt"),
+            Self::Crash => write!(f, "ERROR: Interpreter Crashed"),
+            Self::MachineException(e) => write!(f, "ERROR: {:?}", e),
+            Self::KeyboardInterrupt => write!(f, "ERROR: Keyboard Interrupt"),
             Self::Exit => write!(f, "Bye"),
         }
     }
@@ -33,15 +33,6 @@ impl From<ReadlineError> for InterpreterError {
             ReadlineError::Interrupted => Self::KeyboardInterrupt,
             ReadlineError::Eof => Self::Exit,
             _ => Self::Crash,
-        }
-    }
-}
-
-impl Debug for InterpreterError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::Exit => write!(f, "{}!", self),
-            _ => write!(f, "ERROR: {}!", self),
         }
     }
 }
@@ -131,13 +122,15 @@ fn run_interpreter() -> Result<(), InterpreterError> {
     println!("Welcome to Runlet!");
     loop {
         let result = interpret_line(&mut rl, &mut machine);
-        match result {
-            Err(InterpreterError::MachineException(e)) => {
-                eprintln!("{:?}", e);
-            }
-            Err(e) => {
-                return Err(e);
-            }
+        match &result {
+            Err(e) => match e {
+                InterpreterError::MachineException(_) => {
+                    eprintln!("{:?}", e);
+                }
+                _ => {
+                    return result;
+                }
+            },
             _ => {}
         }
     }
