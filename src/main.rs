@@ -1,7 +1,71 @@
-use std::fmt::Debug;
+use std::{
+    collections::HashMap,
+    fmt::{Debug, Display},
+};
 
 use runlet::{Machine, MachineException};
 use rustyline::{error::ReadlineError, DefaultEditor};
+
+type OpFunc = fn(&mut Machine, Option<String>) -> Result<(), MachineException>;
+
+struct Operation {
+    pub name: String,
+    pub func: OpFunc,
+}
+
+impl Operation {
+    pub fn new(name: String, func: OpFunc) -> Self {
+        Self { name, func }
+    }
+}
+
+impl Display for Operation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.name)
+    }
+}
+
+struct InstructionTable(HashMap<String, Operation>);
+
+impl InstructionTable {
+    fn push(machine: &mut Machine, operand: Option<String>) -> Result<(), MachineException> {
+        match operand {
+            Some(operand) => {
+                let formatted_string = parse_string(&operand)?;
+                machine.push(formatted_string);
+                dbg!(&machine);
+                Ok(())
+            }
+            None => Err(MachineException::MalformedInstruction),
+        }
+    }
+
+    fn pop(machine: &mut Machine, operand: Option<String>) -> Result<(), MachineException> {
+        match operand {
+            Some(_) => Err(MachineException::MalformedInstruction),
+            None => {
+                machine.pop()?;
+                dbg!(&machine);
+                Ok(())
+            }
+        }
+    }
+
+    pub fn new() -> Self {
+        let mut instruction_table = Self(HashMap::new());
+        instruction_table.insert(Operation::new("push".to_string(), Self::push));
+        instruction_table.insert(Operation::new("pop".to_string(), Self::pop));
+        return instruction_table;
+    }
+
+    fn insert(&mut self, op: Operation) {
+        self.0.insert(op.to_string(), op);
+    }
+
+    fn find(&self, name: &str) -> Option<&Operation> {
+        self.0.get(name)
+    }
+}
 
 enum InterpreterError {
     Crash,
@@ -37,7 +101,7 @@ impl From<ReadlineError> for InterpreterError {
     }
 }
 
-fn parse_string(raw_string: &str) -> Result<String, InterpreterError> {
+fn parse_string(raw_string: &str) -> Result<String, MachineException> {
     enum ParseState {
         BeforeQuote,
         InsideQuote,
@@ -52,7 +116,7 @@ fn parse_string(raw_string: &str) -> Result<String, InterpreterError> {
                 if c == '"' {
                     parse_state = ParseState::InsideQuote;
                 } else {
-                    return Err(MachineException::MalformedOperand.into());
+                    return Err(MachineException::MalformedOperand);
                 }
             }
             ParseState::InsideQuote => {
@@ -76,7 +140,7 @@ fn parse_string(raw_string: &str) -> Result<String, InterpreterError> {
                         Some('0') => {
                             result.push('\0');
                         }
-                        _ => return Err(MachineException::MalformedOperand.into()),
+                        _ => return Err(MachineException::MalformedOperand),
                     }
                 } else if c == '"' {
                     parse_state = ParseState::AfterQuote;
@@ -85,7 +149,7 @@ fn parse_string(raw_string: &str) -> Result<String, InterpreterError> {
                 }
             }
             ParseState::AfterQuote => {
-                return Err(MachineException::MalformedOperand.into());
+                return Err(MachineException::MalformedOperand);
             }
         }
     }
@@ -98,19 +162,18 @@ fn parse_string(raw_string: &str) -> Result<String, InterpreterError> {
 fn interpret_line(rl: &mut DefaultEditor, machine: &mut Machine) -> Result<(), InterpreterError> {
     let line = rl.readline(">> ")?;
     let input = line.as_str();
+    let instruction_table = InstructionTable::new();
     rl.add_history_entry(input)?;
     let instruction: Vec<String> = input.splitn(2, ' ').map(|word| word.to_string()).collect();
-    if instruction.len() != 2 {
-        return Err(MachineException::MalformedInstruction.into());
-    } else {
-        let operation = instruction.get(0).unwrap().to_lowercase();
-        let operand = instruction.get(1).unwrap().to_string();
-        if operation == "push" {
-            let formatted_string = parse_string(&operand)?;
-            machine.push(formatted_string);
-            dbg!(&machine);
-        } else {
-            return Err(MachineException::UnknownInstruction.into());
+    if let Some(operation) = instruction.get(0) {
+        match instruction_table.find(&operation) {
+            Some(operation) => {
+                let operand = instruction.get(1);
+                (operation.func)(machine, operand.cloned())?;
+            }
+            None => {
+                return Err(MachineException::UnknownInstruction.into());
+            }
         }
     }
     return Ok(());
