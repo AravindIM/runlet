@@ -1,5 +1,5 @@
 use core::fmt;
-use std::fmt::{Debug, Display};
+use std::fmt::Debug;
 
 pub struct Machine {
     stack: Vec<String>,
