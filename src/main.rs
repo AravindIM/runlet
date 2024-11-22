@@ -13,26 +13,26 @@ enum InterpreterError {
 impl Display for InterpreterError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            InterpreterError::Crash => write!(f, "Interpreter Crashed"),
-            InterpreterError::MachineException(e) => write!(f, "{:?}", e),
-            InterpreterError::KeyboardInterrupt => write!(f, "Keyboard Interrupt"),
-            InterpreterError::Exit => write!(f, "Bye"),
+            Self::Crash => write!(f, "Interpreter Crashed"),
+            Self::MachineException(e) => write!(f, "{:?}", e),
+            Self::KeyboardInterrupt => write!(f, "Keyboard Interrupt"),
+            Self::Exit => write!(f, "Bye"),
         }
     }
 }
 
 impl From<MachineException> for InterpreterError {
     fn from(value: MachineException) -> Self {
-        InterpreterError::MachineException(value)
+        Self::MachineException(value)
     }
 }
 
 impl From<ReadlineError> for InterpreterError {
     fn from(value: ReadlineError) -> Self {
         match value {
-            ReadlineError::Interrupted => InterpreterError::KeyboardInterrupt,
-            ReadlineError::Eof => InterpreterError::Exit,
-            _ => InterpreterError::Crash,
+            ReadlineError::Interrupted => Self::KeyboardInterrupt,
+            ReadlineError::Eof => Self::Exit,
+            _ => Self::Crash,
         }
     }
 }
@@ -40,7 +40,7 @@ impl From<ReadlineError> for InterpreterError {
 impl Debug for InterpreterError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            InterpreterError::Exit => write!(f, "{}!", self),
+            Self::Exit => write!(f, "{}!", self),
             _ => write!(f, "ERROR: {}!", self),
         }
     }
