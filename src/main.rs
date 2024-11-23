@@ -6,7 +6,7 @@ use std::{
 use runlet::{Machine, MachineException};
 use rustyline::{error::ReadlineError, DefaultEditor};
 
-type OpFunc = fn(&mut Machine, Option<String>) -> Result<(), MachineException>;
+type OpFunc = fn(&mut Machine, Option<String>) -> Result<Option<String>, MachineException>;
 
 struct Operation {
     pub name: String,
@@ -28,7 +28,10 @@ impl Display for Operation {
 struct InstructionTable(HashMap<String, Operation>);
 
 impl InstructionTable {
-    fn push(machine: &mut Machine, operand: Option<String>) -> Result<(), MachineException> {
+    fn push(
+        machine: &mut Machine,
+        operand: Option<String>,
+    ) -> Result<Option<String>, MachineException> {
         match operand {
             Some(operand) => {
                 if operand.parse::<f64>().is_ok() {
@@ -37,21 +40,19 @@ impl InstructionTable {
                     let formatted_string = parse_string(&operand)?;
                     machine.push(formatted_string);
                 }
-                dbg!(&machine);
-                Ok(())
+                Ok(None)
             }
             None => Err(MachineException::MalformedInstruction),
         }
     }
 
-    fn pop(machine: &mut Machine, operand: Option<String>) -> Result<(), MachineException> {
+    fn pop(
+        machine: &mut Machine,
+        operand: Option<String>,
+    ) -> Result<Option<String>, MachineException> {
         match operand {
             Some(_) => Err(MachineException::MalformedInstruction),
-            None => {
-                machine.pop()?;
-                dbg!(&machine);
-                Ok(())
-            }
+            None => Ok(Some(machine.pop()?)),
         }
     }
 
@@ -186,7 +187,10 @@ fn interpret_line(
         match instruction_table.find(&operation) {
             Some(operation) => {
                 let operand = instruction.get(1);
-                (operation.func)(machine, operand.cloned())?;
+                match (operation.func)(machine, operand.cloned())? {
+                    Some(output) => println!("{}", output),
+                    None => {}
+                }
             }
             None => {
                 return Err(MachineException::UnknownInstruction.into());
