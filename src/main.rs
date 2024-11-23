@@ -1,8 +1,10 @@
 use std::{
     collections::HashMap,
     fmt::{Debug, Display},
+    str::FromStr,
 };
 
+use num_traits::Num;
 use runlet::{Machine, MachineException};
 use rustyline::{error::ReadlineError, DefaultEditor};
 
@@ -56,18 +58,18 @@ impl InstructionTable {
         }
     }
 
-    fn iadd(
+    fn add<T: Num + Debug + FromStr>(
         machine: &mut Machine,
         operand: Option<String>,
     ) -> Result<Option<String>, MachineException> {
         match operand {
             Some(_) => Err(MachineException::MalformedInstruction),
             None => {
-                let op1 = machine.pop()?.parse::<i64>();
-                let op2 = machine.pop()?.parse::<i64>();
+                let op1 = machine.pop()?.parse::<T>();
+                let op2 = machine.pop()?.parse::<T>();
                 if let (Ok(op1), Ok(op2)) = (op1, op2) {
                     let result = op1 + op2;
-                    machine.push(format!("{}", result));
+                    machine.push(format!("{:?}", result));
                     Ok(None)
                 } else {
                     Err(MachineException::MalformedOperand)
@@ -76,18 +78,18 @@ impl InstructionTable {
         }
     }
 
-    fn isub(
+    fn sub<T: Num + Debug + FromStr>(
         machine: &mut Machine,
         operand: Option<String>,
     ) -> Result<Option<String>, MachineException> {
         match operand {
             Some(_) => Err(MachineException::MalformedInstruction),
             None => {
-                let op1 = machine.pop()?.parse::<i64>();
-                let op2 = machine.pop()?.parse::<i64>();
+                let op1 = machine.pop()?.parse::<T>();
+                let op2 = machine.pop()?.parse::<T>();
                 if let (Ok(op1), Ok(op2)) = (op1, op2) {
                     let result = op1 - op2;
-                    machine.push(format!("{}", result));
+                    machine.push(format!("{:?}", result));
                     Ok(None)
                 } else {
                     Err(MachineException::MalformedOperand)
@@ -96,18 +98,18 @@ impl InstructionTable {
         }
     }
 
-    fn imul(
+    fn mul<T: Num + Debug + FromStr>(
         machine: &mut Machine,
         operand: Option<String>,
     ) -> Result<Option<String>, MachineException> {
         match operand {
             Some(_) => Err(MachineException::MalformedInstruction),
             None => {
-                let op1 = machine.pop()?.parse::<i64>();
-                let op2 = machine.pop()?.parse::<i64>();
+                let op1 = machine.pop()?.parse::<T>();
+                let op2 = machine.pop()?.parse::<T>();
                 if let (Ok(op1), Ok(op2)) = (op1, op2) {
                     let result = op1 * op2;
-                    machine.push(format!("{}", result));
+                    machine.push(format!("{:?}", result));
                     Ok(None)
                 } else {
                     Err(MachineException::MalformedOperand)
@@ -116,19 +118,20 @@ impl InstructionTable {
         }
     }
 
-    fn idiv(
+    fn div<T: Num + Debug + FromStr>(
         machine: &mut Machine,
         operand: Option<String>,
     ) -> Result<Option<String>, MachineException> {
         match operand {
             Some(_) => Err(MachineException::MalformedInstruction),
             None => {
-                let op1 = machine.pop()?.parse::<i64>();
-                let op2 = machine.pop()?.parse::<i64>();
-                if let (Ok(op1), Ok(op2)) = (op1, op2) {
-                    if op2 != 0 {
+                let op1 = machine.pop()?.parse::<T>();
+                let op2 = machine.pop()?.parse::<T>();
+                let zero = "0".parse::<T>();
+                if let (Ok(op1), Ok(op2), Ok(zero)) = (op1, op2, zero) {
+                    if op2 != zero {
                         let result = op1 / op2;
-                        machine.push(format!("{}", result));
+                        machine.push(format!("{:?}", result));
                         Ok(None)
                     } else {
                         Err(MachineException::Arithmetic)
@@ -140,18 +143,18 @@ impl InstructionTable {
         }
     }
 
-    fn imod(
+    fn rem<T: Num + Debug + FromStr>(
         machine: &mut Machine,
         operand: Option<String>,
     ) -> Result<Option<String>, MachineException> {
         match operand {
             Some(_) => Err(MachineException::MalformedInstruction),
             None => {
-                let op1 = machine.pop()?.parse::<i64>();
-                let op2 = machine.pop()?.parse::<i64>();
+                let op1 = machine.pop()?.parse::<T>();
+                let op2 = machine.pop()?.parse::<T>();
                 if let (Ok(op1), Ok(op2)) = (op1, op2) {
                     let result = op1 % op2;
-                    machine.push(format!("{}", result));
+                    machine.push(format!("{:?}", result));
                     Ok(None)
                 } else {
                     Err(MachineException::MalformedOperand)
@@ -164,11 +167,15 @@ impl InstructionTable {
         let mut instruction_table = Self(HashMap::new());
         instruction_table.insert(Operation::new("push".to_string(), Self::push));
         instruction_table.insert(Operation::new("pop".to_string(), Self::pop));
-        instruction_table.insert(Operation::new("iadd".to_string(), Self::iadd));
-        instruction_table.insert(Operation::new("isub".to_string(), Self::isub));
-        instruction_table.insert(Operation::new("imul".to_string(), Self::imul));
-        instruction_table.insert(Operation::new("idiv".to_string(), Self::idiv));
-        instruction_table.insert(Operation::new("imod".to_string(), Self::imod));
+        instruction_table.insert(Operation::new("iadd".to_string(), Self::add::<i64>));
+        instruction_table.insert(Operation::new("isub".to_string(), Self::sub::<i64>));
+        instruction_table.insert(Operation::new("imul".to_string(), Self::mul::<i64>));
+        instruction_table.insert(Operation::new("idiv".to_string(), Self::div::<i64>));
+        instruction_table.insert(Operation::new("imod".to_string(), Self::rem::<i64>));
+        instruction_table.insert(Operation::new("fadd".to_string(), Self::add::<f64>));
+        instruction_table.insert(Operation::new("fsub".to_string(), Self::sub::<f64>));
+        instruction_table.insert(Operation::new("fmul".to_string(), Self::mul::<f64>));
+        instruction_table.insert(Operation::new("fdiv".to_string(), Self::div::<f64>));
         return instruction_table;
     }
 
