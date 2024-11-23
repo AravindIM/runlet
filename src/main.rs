@@ -1,6 +1,7 @@
 use std::{
     collections::HashMap,
     fmt::{Debug, Display},
+    ops::Rem,
     str::FromStr,
 };
 
@@ -143,7 +144,7 @@ impl InstructionTable {
         }
     }
 
-    fn rem<T: Num + Debug + FromStr>(
+    fn rem<T: Num + Rem + Debug + FromStr>(
         machine: &mut Machine,
         operand: Option<String>,
     ) -> Result<Option<String>, MachineException> {
