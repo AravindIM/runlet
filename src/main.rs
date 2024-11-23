@@ -281,12 +281,17 @@ fn parse_string(raw_string: &str) -> Result<String, MachineException> {
     }
 }
 
+enum LineState {
+    Instruction,
+    Empty,
+}
+
 fn interpret_line(
     rl: &mut DefaultEditor,
     machine: &mut Machine,
     mem_loc: usize,
     is_prev_success: bool,
-) -> Result<(), InterpreterError> {
+) -> Result<LineState, InterpreterError> {
     let prev_stat: String;
     if is_prev_success == false {
         prev_stat = " \u{2717} ".to_string();
@@ -296,25 +301,29 @@ fn interpret_line(
         prev_stat = " ".to_string();
     }
     let line = rl.readline(&format!("[{}]{}>> ", mem_loc, prev_stat))?;
-    let input = line.as_str();
+    let input = line.as_str().trim();
     let instruction_table = InstructionTable::new();
-    rl.add_history_entry(input)?;
-    let instruction: Vec<String> = input.splitn(2, ' ').map(|word| word.to_string()).collect();
-    if let Some(operation) = instruction.get(0) {
-        match instruction_table.find(&operation) {
-            Some(operation) => {
-                let operand = instruction.get(1);
-                match (operation.func)(machine, operand.cloned())? {
-                    Some(output) => println!("{}", output),
-                    None => {}
+    if input.is_empty() == false {
+        rl.add_history_entry(input)?;
+        let instruction: Vec<String> = input.splitn(2, ' ').map(|word| word.to_string()).collect();
+        if let Some(operation) = instruction.get(0) {
+            match instruction_table.find(&operation) {
+                Some(operation) => {
+                    let operand = instruction.get(1);
+                    match (operation.func)(machine, operand.cloned())? {
+                        Some(output) => println!("{}", output),
+                        None => {}
+                    }
+                }
+                None => {
+                    return Err(MachineException::UnknownInstruction.into());
                 }
             }
-            None => {
-                return Err(MachineException::UnknownInstruction.into());
-            }
         }
+        Ok(LineState::Instruction)
+    } else {
+        Ok(LineState::Empty)
     }
-    return Ok(());
 }
 
 fn run_interpreter() -> Result<(), InterpreterError> {
@@ -325,20 +334,21 @@ fn run_interpreter() -> Result<(), InterpreterError> {
     let mut mem_loc: usize = 0;
     loop {
         let result = interpret_line(&mut rl, &mut machine, mem_loc, is_prev_success);
-        match &result {
+        match result {
             Err(e) => match e {
                 InterpreterError::MachineException(_) => {
                     eprintln!("{:?}", e);
                     is_prev_success = false;
                 }
                 _ => {
-                    return result;
+                    return Err(e);
                 }
             },
-            _ => {
+            Ok(LineState::Instruction) => {
                 mem_loc += 1;
                 is_prev_success = true;
             }
+            Ok(LineState::Empty) => {}
         }
     }
 }
