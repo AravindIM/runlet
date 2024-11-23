@@ -126,9 +126,13 @@ impl InstructionTable {
                 let op1 = machine.pop()?.parse::<i64>();
                 let op2 = machine.pop()?.parse::<i64>();
                 if let (Ok(op1), Ok(op2)) = (op1, op2) {
-                    let result = op1 / op2;
-                    machine.push(format!("{}", result));
-                    Ok(None)
+                    if op2 != 0 {
+                        let result = op1 / op2;
+                        machine.push(format!("{}", result));
+                        Ok(None)
+                    } else {
+                        Err(MachineException::Arithmetic)
+                    }
                 } else {
                     Err(MachineException::MalformedOperand)
                 }
