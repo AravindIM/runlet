@@ -167,8 +167,17 @@ fn interpret_line(
     rl: &mut DefaultEditor,
     machine: &mut Machine,
     mem_loc: usize,
+    is_prev_success: bool,
 ) -> Result<(), InterpreterError> {
-    let line = rl.readline(&format!("[{}] >> ", mem_loc))?;
+    let prev_stat: String;
+    if is_prev_success == false {
+        prev_stat = " \u{2717} ".to_string();
+    } else if mem_loc > 0 {
+        prev_stat = " \u{2713} ".to_string();
+    } else {
+        prev_stat = " ".to_string();
+    }
+    let line = rl.readline(&format!("[{}]{}>> ", mem_loc, prev_stat))?;
     let input = line.as_str();
     let instruction_table = InstructionTable::new();
     rl.add_history_entry(input)?;
@@ -190,14 +199,16 @@ fn interpret_line(
 fn run_interpreter() -> Result<(), InterpreterError> {
     let mut machine = Machine::new();
     let mut rl = DefaultEditor::new()?;
+    let mut is_prev_success = true;
     println!("Welcome to Runlet!");
     let mut mem_loc: usize = 0;
     loop {
-        let result = interpret_line(&mut rl, &mut machine, mem_loc);
+        let result = interpret_line(&mut rl, &mut machine, mem_loc, is_prev_success);
         match &result {
             Err(e) => match e {
                 InterpreterError::MachineException(_) => {
                     eprintln!("{:?}", e);
+                    is_prev_success = false;
                 }
                 _ => {
                     return result;
@@ -205,6 +216,7 @@ fn run_interpreter() -> Result<(), InterpreterError> {
             },
             _ => {
                 mem_loc += 1;
+                is_prev_success = true;
             }
         }
     }
