@@ -163,8 +163,12 @@ fn parse_string(raw_string: &str) -> Result<String, MachineException> {
     }
 }
 
-fn interpret_line(rl: &mut DefaultEditor, machine: &mut Machine) -> Result<(), InterpreterError> {
-    let line = rl.readline(">> ")?;
+fn interpret_line(
+    rl: &mut DefaultEditor,
+    machine: &mut Machine,
+    mem_loc: usize,
+) -> Result<(), InterpreterError> {
+    let line = rl.readline(&format!("[{}] >> ", mem_loc))?;
     let input = line.as_str();
     let instruction_table = InstructionTable::new();
     rl.add_history_entry(input)?;
@@ -187,8 +191,9 @@ fn run_interpreter() -> Result<(), InterpreterError> {
     let mut machine = Machine::new();
     let mut rl = DefaultEditor::new()?;
     println!("Welcome to Runlet!");
+    let mut mem_loc: usize = 0;
     loop {
-        let result = interpret_line(&mut rl, &mut machine);
+        let result = interpret_line(&mut rl, &mut machine, mem_loc);
         match &result {
             Err(e) => match e {
                 InterpreterError::MachineException(_) => {
@@ -198,7 +203,9 @@ fn run_interpreter() -> Result<(), InterpreterError> {
                     return result;
                 }
             },
-            _ => {}
+            _ => {
+                mem_loc += 1;
+            }
         }
     }
 }
