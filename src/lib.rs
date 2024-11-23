@@ -34,6 +34,7 @@ pub enum MachineException {
     MalformedInstruction,
     MalformedOperand,
     UnknownInstruction,
+    Arithmetic,
 }
 
 impl Debug for MachineException {
@@ -43,6 +44,7 @@ impl Debug for MachineException {
             Self::MalformedInstruction => write!(f, "Malformed Instruction Exception"),
             Self::MalformedOperand => write!(f, "Malformed Operand Exception"),
             Self::UnknownInstruction => write!(f, "Unknown Instruction Exception"),
+            Self::Arithmetic => write!(f, "Arithmetic Exception"),
         }
     }
 }
