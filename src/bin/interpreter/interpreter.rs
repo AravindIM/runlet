@@ -47,18 +47,18 @@ enum LineState {
 fn interpret_line(
     rl: &mut DefaultEditor,
     machine: &mut Machine,
-    mem_loc: usize,
+    pc: usize,
     is_prev_success: bool,
 ) -> Result<LineState, InterpreterError> {
     let prev_stat: String;
     if is_prev_success == false {
         prev_stat = " \u{2717} ".to_string();
-    } else if mem_loc > 0 {
+    } else if pc > 0 {
         prev_stat = " \u{2713} ".to_string();
     } else {
         prev_stat = " ".to_string();
     }
-    let line = rl.readline(&format!("[{}]{}>> ", mem_loc, prev_stat))?;
+    let line = rl.readline(&format!("[{}]{}>> ", pc, prev_stat))?;
     let input = line.as_str().trim();
     let instruction_table = InstructionTable::new();
     if input.is_empty() == false {
@@ -91,9 +91,9 @@ pub fn run_interpreter() -> Result<(), InterpreterError> {
     let mut rl = DefaultEditor::new()?;
     let mut is_prev_success = true;
     println!("Welcome to Runlet!");
-    let mut mem_loc: usize = 0;
+    let mut pc: usize = 0;
     loop {
-        let result = interpret_line(&mut rl, &mut machine, mem_loc, is_prev_success);
+        let result = interpret_line(&mut rl, &mut machine, pc, is_prev_success);
         match result {
             Err(e) => match e {
                 InterpreterError::MachineException(_) => {
@@ -105,7 +105,7 @@ pub fn run_interpreter() -> Result<(), InterpreterError> {
                 }
             },
             Ok(LineState::Instruction) => {
-                mem_loc += 1;
+                pc += 1;
                 is_prev_success = true;
             }
             Ok(LineState::Empty) => {}
