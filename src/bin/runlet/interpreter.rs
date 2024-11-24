@@ -3,7 +3,7 @@ use std::fmt::Debug;
 use runlet::{Machine, MachineException};
 use rustyline::{error::ReadlineError, DefaultEditor};
 
-use crate::instruction_table::InstructionTable;
+use crate::assembler::Assembler;
 
 pub enum InterpreterError {
     Crash,
@@ -59,30 +59,19 @@ fn interpret_line(
         prev_stat = " ".to_string();
     }
     let line = rl.readline(&format!("[{}]{}>> ", pc, prev_stat))?;
-    let input = line.as_str().trim();
-    let instruction_table = InstructionTable::new();
-    if input.is_empty() == false {
-        rl.add_history_entry(input)?;
-        let instruction: Vec<String> = input.splitn(2, ' ').map(|word| word.to_string()).collect();
-        if let Some(operation) = instruction.get(0) {
-            match instruction_table.find(&operation) {
-                Some(operation) => {
-                    let operand = instruction.get(1);
-                    let machine_instruction = (operation.func)(operand.cloned())?;
-                    let result = machine.execute_instruction(&machine_instruction)?;
-                    match result {
-                        Some(output) => println!("{}", output),
-                        None => {}
-                    }
-                }
-                None => {
-                    return Err(MachineException::UnknownInstruction.into());
-                }
+    let input = line;
+    let assembler = Assembler::new();
+    match assembler.assemble(&input)? {
+        Some(instruction) => {
+            rl.add_history_entry(input)?;
+            let result = machine.execute_instruction(&instruction)?;
+            match result {
+                Some(output) => println!("{}", output),
+                None => {}
             }
+            Ok(LineState::Instruction)
         }
-        Ok(LineState::Instruction)
-    } else {
-        Ok(LineState::Empty)
+        None => Ok(LineState::Empty),
     }
 }
 

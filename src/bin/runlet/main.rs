@@ -1,7 +1,5 @@
-mod instruction_table;
+mod assembler;
 mod interpreter;
-mod operation;
-mod parser;
 
 use interpreter::run_interpreter;
 

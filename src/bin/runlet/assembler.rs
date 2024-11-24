@@ -1,0 +1,147 @@
+use runlet::{MachineException, MachineInstruction};
+
+pub struct Assembler {}
+
+impl Assembler {
+    pub fn new() -> Self {
+        Self {}
+    }
+
+    pub fn assemble(&self, line: &str) -> Result<Option<MachineInstruction>, MachineException> {
+        let instruction: Vec<String> = line
+            .trim()
+            .splitn(2, ' ')
+            .map(|word| word.to_string())
+            .collect();
+
+        if let Some(operation) = instruction.get(0) {
+            let operand = instruction.get(1);
+            match operation.as_str() {
+                "push" => match operand {
+                    Some(operand) => {
+                        if operand.parse::<f64>().is_ok() {
+                            Ok(Some(MachineInstruction::Push(operand.to_string())))
+                        } else {
+                            let formatted_string = Self::parse_string(&operand)?;
+                            Ok(Some(MachineInstruction::Push(formatted_string)))
+                        }
+                    }
+                    None => Err(MachineException::MalformedInstruction),
+                },
+                "pop" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::Pop)),
+                },
+                "iadd" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::IAdd)),
+                },
+                "isub" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::ISub)),
+                },
+                "imul" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::IMul)),
+                },
+                "idiv" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::IDiv)),
+                },
+                "imod" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::IMod)),
+                },
+                "icmp" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::ICmp)),
+                },
+                "fadd" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::FAdd)),
+                },
+                "fsub" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::FSub)),
+                },
+                "fmul" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::FMul)),
+                },
+                "fdiv" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::FDiv)),
+                },
+                "fcmp" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::FCmp)),
+                },
+                "scmp" => match operand {
+                    Some(_) => Err(MachineException::MalformedInstruction),
+                    None => Ok(Some(MachineInstruction::SCmp)),
+                },
+                _ => Err(MachineException::UnknownInstruction),
+            }
+        } else {
+            Ok(None)
+        }
+    }
+
+    fn parse_string(raw_string: &str) -> Result<String, MachineException> {
+        enum ParseState {
+            BeforeQuote,
+            InsideQuote,
+            AfterQuote,
+        }
+        let mut result = String::new();
+        let mut chars = raw_string.chars().peekable();
+        let mut parse_state = ParseState::BeforeQuote;
+        while let Some(c) = chars.next() {
+            match parse_state {
+                ParseState::BeforeQuote => {
+                    if c == '"' {
+                        parse_state = ParseState::InsideQuote;
+                    } else {
+                        return Err(MachineException::MalformedOperand);
+                    }
+                }
+                ParseState::InsideQuote => {
+                    if c == '\\' {
+                        match chars.next() {
+                            Some('n') => {
+                                result.push('\n');
+                            }
+                            Some('r') => {
+                                result.push('\r');
+                            }
+                            Some('t') => {
+                                result.push('\t');
+                            }
+                            Some('\\') => {
+                                result.push('\\');
+                            }
+                            Some('"') => {
+                                result.push('"');
+                            }
+                            Some('0') => {
+                                result.push('\0');
+                            }
+                            _ => return Err(MachineException::MalformedOperand),
+                        }
+                    } else if c == '"' {
+                        parse_state = ParseState::AfterQuote;
+                    } else {
+                        result.push(c);
+                    }
+                }
+                ParseState::AfterQuote => {
+                    return Err(MachineException::MalformedOperand);
+                }
+            }
+        }
+        match parse_state {
+            ParseState::AfterQuote => Ok(result),
+            _ => Err(MachineException::MalformedOperand.into()),
+        }
+    }
+}
