@@ -164,6 +164,50 @@ impl InstructionTable {
         }
     }
 
+    fn ncmp<T: Num + PartialOrd + Debug + FromStr>(
+        machine: &mut Machine,
+        operand: Option<String>,
+    ) -> Result<Option<String>, MachineException> {
+        match operand {
+            Some(_) => Err(MachineException::MalformedInstruction),
+            None => {
+                let op1 = machine.pop()?.parse::<T>();
+                let op2 = machine.pop()?.parse::<T>();
+                if let (Ok(op1), Ok(op2)) = (op1, op2) {
+                    if op1 == op2 {
+                        machine.push(format!("{}", 0));
+                    } else if op1 > op2 {
+                        machine.push(format!("{}", 1));
+                    } else {
+                        machine.push(format!("{}", -1));
+                    }
+                    Ok(None)
+                } else {
+                    Err(MachineException::MalformedOperand)
+                }
+            }
+        }
+    }
+
+    fn scmp(
+        machine: &mut Machine,
+        operand: Option<String>,
+    ) -> Result<Option<String>, MachineException> {
+        match operand {
+            Some(_) => Err(MachineException::MalformedInstruction),
+            None => {
+                let op1 = machine.pop()?;
+                let op2 = machine.pop()?;
+                if op1 == op2 {
+                    machine.push(format!("{}", 0));
+                } else {
+                    machine.push(format!("{}", 1));
+                }
+                Ok(None)
+            }
+        }
+    }
+
     pub fn new() -> Self {
         let mut instruction_table = Self(HashMap::new());
         instruction_table.insert(Operation::new("push".to_string(), Self::push));
@@ -173,10 +217,13 @@ impl InstructionTable {
         instruction_table.insert(Operation::new("imul".to_string(), Self::mul::<i64>));
         instruction_table.insert(Operation::new("idiv".to_string(), Self::div::<i64>));
         instruction_table.insert(Operation::new("imod".to_string(), Self::rem::<i64>));
+        instruction_table.insert(Operation::new("icmp".to_string(), Self::ncmp::<i64>));
         instruction_table.insert(Operation::new("fadd".to_string(), Self::add::<f64>));
         instruction_table.insert(Operation::new("fsub".to_string(), Self::sub::<f64>));
         instruction_table.insert(Operation::new("fmul".to_string(), Self::mul::<f64>));
         instruction_table.insert(Operation::new("fdiv".to_string(), Self::div::<f64>));
+        instruction_table.insert(Operation::new("fcmp".to_string(), Self::ncmp::<f64>));
+        instruction_table.insert(Operation::new("scmp".to_string(), Self::scmp));
         return instruction_table;
     }
 
