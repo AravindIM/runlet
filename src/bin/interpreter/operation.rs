@@ -1,8 +1,8 @@
 use std::fmt::Display;
 
-use runlet::{Machine, MachineException};
+use runlet::{MachineException, MachineInstruction};
 
-type OpFunc = fn(&mut Machine, Option<String>) -> Result<Option<String>, MachineException>;
+type OpFunc = fn(Option<String>) -> Result<MachineInstruction, MachineException>;
 
 pub struct Operation {
     pub name: String,

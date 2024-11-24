@@ -68,7 +68,9 @@ fn interpret_line(
             match instruction_table.find(&operation) {
                 Some(operation) => {
                     let operand = instruction.get(1);
-                    match (operation.func)(machine, operand.cloned())? {
+                    let machine_instruction = (operation.func)(operand.cloned())?;
+                    let result = machine.execute_instruction(&machine_instruction)?;
+                    match result {
                         Some(output) => println!("{}", output),
                         None => {}
                     }
