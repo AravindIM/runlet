@@ -3,12 +3,13 @@ use std::fmt::Debug;
 use runlet::{Machine, MachineException};
 use rustyline::{error::ReadlineError, DefaultEditor};
 
-use crate::assembler::Assembler;
+use crate::assembler::{Assembler, AssemblerError};
 
 pub enum InterpreterError {
     Crash,
     KeyboardInterrupt,
     Exit,
+    AssemblerError(AssemblerError),
     MachineException(MachineException),
 }
 
@@ -17,9 +18,16 @@ impl Debug for InterpreterError {
         match self {
             Self::Crash => write!(f, "ERROR: Interpreter Crashed"),
             Self::MachineException(e) => write!(f, "ERROR: {:?}", e),
+            Self::AssemblerError(e) => write!(f, "ERROR: {:?}", e),
             Self::KeyboardInterrupt => write!(f, "ERROR: Keyboard Interrupt"),
             Self::Exit => write!(f, "Bye"),
         }
+    }
+}
+
+impl From<AssemblerError> for InterpreterError {
+    fn from(value: AssemblerError) -> Self {
+        Self::AssemblerError(value)
     }
 }
 
@@ -79,7 +87,7 @@ pub fn run_interpreter() -> Result<(), InterpreterError> {
         let result = interpret_line(&mut rl, &mut machine, is_prev_success);
         match result {
             Err(e) => match e {
-                InterpreterError::MachineException(_) => {
+                InterpreterError::AssemblerError(_) => {
                     eprintln!("{:?}", e);
                     is_prev_success = false;
                 }

@@ -239,9 +239,7 @@ impl fmt::Debug for Machine {
 
 pub enum MachineException {
     StackUnderflow,
-    MalformedInstruction,
     MalformedOperand,
-    UnknownInstruction,
     Arithmetic,
     SegmentationFault,
 }
@@ -250,9 +248,7 @@ impl Debug for MachineException {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::StackUnderflow => write!(f, "Stack Underflow Exception"),
-            Self::MalformedInstruction => write!(f, "Malformed Instruction Exception"),
             Self::MalformedOperand => write!(f, "Malformed Operand Exception"),
-            Self::UnknownInstruction => write!(f, "Unknown Instruction Exception"),
             Self::Arithmetic => write!(f, "Arithmetic Exception"),
             Self::SegmentationFault => write!(f, "Segmentation Fault"),
         }
