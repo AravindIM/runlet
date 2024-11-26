@@ -18,14 +18,7 @@ impl Assembler {
             let operand = instruction.get(1);
             match operation.as_str() {
                 "push" => match operand {
-                    Some(operand) => {
-                        if operand.parse::<f64>().is_ok() {
-                            Ok(Some(MachineInstruction::Push(operand.to_string())))
-                        } else {
-                            let formatted_string = Self::parse_string(&operand)?;
-                            Ok(Some(MachineInstruction::Push(formatted_string)))
-                        }
-                    }
+                    Some(operand) => Ok(Some(MachineInstruction::Push(self.parse_word(operand)?))),
                     None => Err(MachineException::MalformedInstruction),
                 },
                 "pop" => match operand {
@@ -80,6 +73,12 @@ impl Assembler {
                     Some(_) => Err(MachineException::MalformedInstruction),
                     None => Ok(Some(MachineInstruction::SCmp)),
                 },
+                "jmp" => match operand {
+                    Some(operand) => {
+                        Ok(Some(MachineInstruction::Jmp(self.parse_address(operand)?)))
+                    }
+                    None => Err(MachineException::MalformedInstruction),
+                },
                 _ => Err(MachineException::UnknownInstruction),
             }
         } else {
@@ -87,7 +86,7 @@ impl Assembler {
         }
     }
 
-    fn parse_string(raw_string: &str) -> Result<String, MachineException> {
+    fn parse_string(&self, raw_string: &str) -> Result<String, MachineException> {
         enum ParseState {
             BeforeQuote,
             InsideQuote,
@@ -143,5 +142,20 @@ impl Assembler {
             ParseState::AfterQuote => Ok(result),
             _ => Err(MachineException::MalformedOperand.into()),
         }
+    }
+
+    fn parse_word(&self, operand: &str) -> Result<String, MachineException> {
+        if operand.parse::<f64>().is_ok() {
+            Ok(operand.to_string())
+        } else {
+            let formatted_string = self.parse_string(&operand)?;
+            Ok(formatted_string)
+        }
+    }
+
+    fn parse_address(&self, raw_string: &str) -> Result<usize, MachineException> {
+        raw_string
+            .parse::<usize>()
+            .map_err(|_| MachineException::MalformedOperand)
     }
 }

@@ -39,26 +39,21 @@ impl From<ReadlineError> for InterpreterError {
     }
 }
 
-enum LineState {
-    Instruction,
-    Empty,
-}
-
 fn interpret_line(
     rl: &mut DefaultEditor,
     machine: &mut Machine,
-    pc: usize,
     is_prev_success: bool,
-) -> Result<LineState, InterpreterError> {
+) -> Result<(), InterpreterError> {
     let prev_stat: String;
+    let text_end = machine.text_segment_end();
     if is_prev_success == false {
         prev_stat = " \u{2717} ".to_string();
-    } else if pc > 0 {
+    } else if text_end > 0 {
         prev_stat = " \u{2713} ".to_string();
     } else {
         prev_stat = " ".to_string();
     }
-    let line = rl.readline(&format!("[{}]{}>> ", pc, prev_stat))?;
+    let line = rl.readline(&format!("[{}]{}>> ", text_end, prev_stat))?;
     let input = line;
     let assembler = Assembler::new();
     match assembler.assemble(&input)? {
@@ -69,9 +64,9 @@ fn interpret_line(
                 Some(output) => println!("{}", output),
                 None => {}
             }
-            Ok(LineState::Instruction)
+            Ok(())
         }
-        None => Ok(LineState::Empty),
+        None => Ok(()),
     }
 }
 
@@ -80,9 +75,8 @@ pub fn run_interpreter() -> Result<(), InterpreterError> {
     let mut rl = DefaultEditor::new()?;
     let mut is_prev_success = true;
     println!("Welcome to Runlet!");
-    let mut pc: usize = 0;
     loop {
-        let result = interpret_line(&mut rl, &mut machine, pc, is_prev_success);
+        let result = interpret_line(&mut rl, &mut machine, is_prev_success);
         match result {
             Err(e) => match e {
                 InterpreterError::MachineException(_) => {
@@ -93,11 +87,9 @@ pub fn run_interpreter() -> Result<(), InterpreterError> {
                     return Err(e);
                 }
             },
-            Ok(LineState::Instruction) => {
-                pc += 1;
+            Ok(_) => {
                 is_prev_success = true;
             }
-            Ok(LineState::Empty) => {}
         }
     }
 }

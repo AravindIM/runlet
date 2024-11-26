@@ -4,12 +4,34 @@ use std::{fmt::Debug, ops::Rem, str::FromStr};
 use num_traits::Num;
 
 pub struct Machine {
+    pc: usize,
+    text_segment: Vec<MachineInstruction>,
     stack: Vec<String>,
 }
 
 impl Machine {
     pub fn new() -> Machine {
-        Machine { stack: vec![] }
+        Machine {
+            pc: 0,
+            text_segment: vec![],
+            stack: vec![],
+        }
+    }
+
+    fn append_to_text(&mut self, instruction: &MachineInstruction) {
+        self.text_segment.push(instruction.clone());
+        self.pc = self.text_segment_end() - 1;
+    }
+
+    fn current_instruction(&self) -> Result<MachineInstruction, MachineException> {
+        self.text_segment
+            .get(self.pc)
+            .ok_or(MachineException::SegmentationFault)
+            .cloned()
+    }
+
+    pub fn text_segment_end(&self) -> usize {
+        self.text_segment.len()
     }
 
     fn push(&mut self, word: String) {
@@ -113,65 +135,99 @@ impl Machine {
         Ok(())
     }
 
+    fn jmp(&mut self, address: usize) -> Result<(), MachineException> {
+        if address < self.text_segment_end() {
+            self.pc = address;
+            Ok(())
+        } else {
+            Err(MachineException::SegmentationFault)
+        }
+    }
+
     pub fn execute_instruction(
         &mut self,
         instruction: &MachineInstruction,
     ) -> Result<Option<String>, MachineException> {
-        match instruction {
-            MachineInstruction::Push(word) => {
-                self.push(word.to_string());
-                Ok(None)
-            }
-            MachineInstruction::Pop => Ok(Some(self.pop()?)),
-            MachineInstruction::IAdd => {
-                self.add::<i64>()?;
-                Ok(None)
-            }
-            MachineInstruction::ISub => {
-                self.sub::<i64>()?;
-                Ok(None)
-            }
-            MachineInstruction::IMul => {
-                self.mul::<i64>()?;
-                Ok(None)
-            }
-            MachineInstruction::IDiv => {
-                self.div::<i64>()?;
-                Ok(None)
-            }
-            MachineInstruction::IMod => {
-                self.rem::<i64>()?;
-                Ok(None)
-            }
-            MachineInstruction::ICmp => {
-                self.ncmp::<i64>()?;
-                Ok(None)
-            }
-            MachineInstruction::FAdd => {
-                self.add::<f64>()?;
-                Ok(None)
-            }
-            MachineInstruction::FSub => {
-                self.sub::<f64>()?;
-                Ok(None)
-            }
-            MachineInstruction::FMul => {
-                self.mul::<f64>()?;
-                Ok(None)
-            }
-            MachineInstruction::FDiv => {
-                self.div::<f64>()?;
-                Ok(None)
-            }
-            MachineInstruction::FCmp => {
-                self.ncmp::<f64>()?;
-                Ok(None)
-            }
-            MachineInstruction::SCmp => {
-                self.scmp()?;
-                Ok(None)
+        let mut result: Option<String> = None;
+        self.append_to_text(instruction);
+        while self.pc < self.text_segment_end() {
+            match self.current_instruction()? {
+                MachineInstruction::Push(word) => {
+                    self.push(word.to_string());
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::Pop => {
+                    result = Some(self.pop()?);
+                    self.pc += 1;
+                }
+                MachineInstruction::IAdd => {
+                    self.add::<i64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::ISub => {
+                    self.sub::<i64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::IMul => {
+                    self.mul::<i64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::IDiv => {
+                    self.div::<i64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::IMod => {
+                    self.rem::<i64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::ICmp => {
+                    self.ncmp::<i64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::FAdd => {
+                    self.add::<f64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::FSub => {
+                    self.sub::<f64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::FMul => {
+                    self.mul::<f64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::FDiv => {
+                    self.div::<f64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::FCmp => {
+                    self.ncmp::<f64>()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::SCmp => {
+                    self.scmp()?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::Jmp(address) => {
+                    self.jmp(address)?;
+                    result = None;
+                }
             }
         }
+        Ok(result)
     }
 }
 
@@ -187,6 +243,7 @@ pub enum MachineException {
     MalformedOperand,
     UnknownInstruction,
     Arithmetic,
+    SegmentationFault,
 }
 
 impl Debug for MachineException {
@@ -197,10 +254,12 @@ impl Debug for MachineException {
             Self::MalformedOperand => write!(f, "Malformed Operand Exception"),
             Self::UnknownInstruction => write!(f, "Unknown Instruction Exception"),
             Self::Arithmetic => write!(f, "Arithmetic Exception"),
+            Self::SegmentationFault => write!(f, "Segmentation Fault"),
         }
     }
 }
 
+#[derive(Clone)]
 pub enum MachineInstruction {
     Push(String),
     Pop,
@@ -216,4 +275,5 @@ pub enum MachineInstruction {
     FDiv,
     FCmp,
     SCmp,
+    Jmp(usize),
 }
