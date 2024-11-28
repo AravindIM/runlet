@@ -88,72 +88,38 @@ impl Assembler {
         }
     }
 
-    fn parse_string(&self, raw_string: &str) -> Result<String, AssemblerError> {
-        enum ParseState {
-            BeforeQuote,
-            InsideQuote,
-            AfterQuote,
-        }
-        let mut result = String::new();
-        let mut chars = raw_string.chars().peekable();
-        let mut parse_state = ParseState::BeforeQuote;
-        while let Some(c) = chars.next() {
-            match parse_state {
-                ParseState::BeforeQuote => {
-                    if c == '"' {
-                        parse_state = ParseState::InsideQuote;
-                    } else {
-                        return Err(AssemblerError::InvalidOperand(raw_string.to_string()));
+    fn parse_char(&self, raw_string: &str) -> Result<char, AssemblerError> {
+        let mut chars = raw_string.chars();
+        if chars.next() == Some('\'') {
+            let c = chars.next();
+            if let Some(c) = c {
+                if c == '\\' {
+                    let c = chars.next();
+                    if chars.next() == Some('\'') && chars.next() == None {
+                        return match c {
+                            Some('n') => Ok('\n'),
+                            Some('r') => Ok('\r'),
+                            Some('t') => Ok('\t'),
+                            Some('\\') => Ok('\\'),
+                            Some('\'') => Ok('\''),
+                            Some('0') => Ok('\0'),
+                            _ => Err(AssemblerError::InvalidOperand(raw_string.to_string())),
+                        };
                     }
-                }
-                ParseState::InsideQuote => {
-                    if c == '\\' {
-                        match chars.next() {
-                            Some('n') => {
-                                result.push('\n');
-                            }
-                            Some('r') => {
-                                result.push('\r');
-                            }
-                            Some('t') => {
-                                result.push('\t');
-                            }
-                            Some('\\') => {
-                                result.push('\\');
-                            }
-                            Some('"') => {
-                                result.push('"');
-                            }
-                            Some('0') => {
-                                result.push('\0');
-                            }
-                            _ => {
-                                return Err(AssemblerError::InvalidOperand(raw_string.to_string()))
-                            }
-                        }
-                    } else if c == '"' {
-                        parse_state = ParseState::AfterQuote;
-                    } else {
-                        result.push(c);
-                    }
-                }
-                ParseState::AfterQuote => {
-                    return Err(AssemblerError::InvalidOperand(raw_string.to_string()));
+                } else if c != '\'' && chars.next() == Some('\'') && chars.next() == None {
+                    return Ok(c);
                 }
             }
         }
-        match parse_state {
-            ParseState::AfterQuote => Ok(result),
-            _ => Err(AssemblerError::InvalidOperand(raw_string.to_string()).into()),
-        }
+        return Err(AssemblerError::InvalidOperand(raw_string.to_string()));
     }
 
     fn parse_word(&self, operand: &str) -> Result<String, AssemblerError> {
         if operand.parse::<f64>().is_ok() {
             Ok(operand.to_string())
         } else {
-            let formatted_string = self.parse_string(&operand)?;
-            Ok(formatted_string)
+            let formatted_char = self.parse_char(&operand)?.to_string();
+            Ok(formatted_char)
         }
     }
 
