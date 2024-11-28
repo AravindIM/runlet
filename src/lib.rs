@@ -3,8 +3,11 @@ use std::{fmt::Debug, ops::Rem, str::FromStr};
 
 use num_traits::Num;
 
+const DEFAULT_STACK_SIZE: usize = 1048576;
+
 pub struct Machine {
     pc: usize,
+    stack_pointer: Option<usize>,
     text_segment: Vec<MachineInstruction>,
     stack: Vec<String>,
 }
@@ -13,8 +16,9 @@ impl Machine {
     pub fn new() -> Machine {
         Machine {
             pc: 0,
+            stack_pointer: None,
             text_segment: vec![],
-            stack: vec![],
+            stack: vec!["".to_string(); DEFAULT_STACK_SIZE],
         }
     }
 
@@ -34,12 +38,39 @@ impl Machine {
         self.text_segment.len()
     }
 
-    fn push(&mut self, word: String) {
-        self.stack.push(word);
+    fn push(&mut self, word: String) -> Result<(), MachineException> {
+        match self.stack_pointer {
+            Some(top) => {
+                let next = top + 1;
+                if next < self.stack.len() {
+                    self.stack_pointer = Some(next);
+                    self.stack[next] = word;
+                    Ok(())
+                } else {
+                    Err(MachineException::StackOverflow)
+                }
+            }
+            None => {
+                self.stack_pointer = Some(0);
+                self.stack[0] = word;
+                Ok(())
+            }
+        }
     }
 
     fn pop(&mut self) -> Result<String, MachineException> {
-        self.stack.pop().ok_or(MachineException::StackUnderflow)
+        match self.stack_pointer {
+            Some(top) => {
+                let result = self.stack[top].clone();
+                if top == 0 {
+                    self.stack_pointer = None;
+                } else {
+                    self.stack_pointer = Some(top - 1);
+                }
+                Ok(result)
+            }
+            None => Err(MachineException::StackUnderflow),
+        }
     }
 
     fn add<T: Num + Debug + FromStr>(&mut self) -> Result<(), MachineException> {
@@ -47,7 +78,7 @@ impl Machine {
         let op2 = self.pop()?.parse::<T>();
         if let (Ok(op1), Ok(op2)) = (op1, op2) {
             let result = op1 + op2;
-            self.push(format!("{:?}", result));
+            self.push(format!("{:?}", result))?;
             Ok(())
         } else {
             Err(MachineException::MalformedOperand)
@@ -59,7 +90,7 @@ impl Machine {
         let op2 = self.pop()?.parse::<T>();
         if let (Ok(op1), Ok(op2)) = (op1, op2) {
             let result = op1 - op2;
-            self.push(format!("{:?}", result));
+            self.push(format!("{:?}", result))?;
             Ok(())
         } else {
             Err(MachineException::MalformedOperand)
@@ -71,7 +102,7 @@ impl Machine {
         let op2 = self.pop()?.parse::<T>();
         if let (Ok(op1), Ok(op2)) = (op1, op2) {
             let result = op1 * op2;
-            self.push(format!("{:?}", result));
+            self.push(format!("{:?}", result))?;
             Ok(())
         } else {
             Err(MachineException::MalformedOperand)
@@ -85,7 +116,7 @@ impl Machine {
         if let (Ok(op1), Ok(op2), Ok(zero)) = (op1, op2, zero) {
             if op2 != zero {
                 let result = op1 / op2;
-                self.push(format!("{:?}", result));
+                self.push(format!("{:?}", result))?;
                 Ok(())
             } else {
                 Err(MachineException::Arithmetic)
@@ -100,7 +131,7 @@ impl Machine {
         let op2 = self.pop()?.parse::<T>();
         if let (Ok(op1), Ok(op2)) = (op1, op2) {
             let result = op1 % op2;
-            self.push(format!("{:?}", result));
+            self.push(format!("{:?}", result))?;
             Ok(())
         } else {
             Err(MachineException::MalformedOperand)
@@ -112,11 +143,11 @@ impl Machine {
         let op2 = self.pop()?.parse::<T>();
         if let (Ok(op1), Ok(op2)) = (op1, op2) {
             if op1 == op2 {
-                self.push(format!("{}", 0));
+                self.push(format!("{}", 0))?;
             } else if op1 > op2 {
-                self.push(format!("{}", 1));
+                self.push(format!("{}", 1))?;
             } else {
-                self.push(format!("{}", -1));
+                self.push(format!("{}", -1))?;
             }
             Ok(())
         } else {
@@ -128,9 +159,9 @@ impl Machine {
         let op1 = self.pop()?;
         let op2 = self.pop()?;
         if op1 == op2 {
-            self.push(format!("{}", 0));
+            self.push(format!("{}", 0))?;
         } else {
-            self.push(format!("{}", 1));
+            self.push(format!("{}", 1))?;
         }
         Ok(())
     }
@@ -153,7 +184,7 @@ impl Machine {
         while self.pc < self.text_segment_end() {
             match self.current_instruction()? {
                 MachineInstruction::Push(word) => {
-                    self.push(word.to_string());
+                    self.push(word.to_string())?;
                     result = None;
                     self.pc += 1;
                 }
@@ -239,6 +270,7 @@ impl fmt::Debug for Machine {
 
 pub enum MachineException {
     StackUnderflow,
+    StackOverflow,
     MalformedOperand,
     Arithmetic,
     SegmentationFault,
@@ -248,6 +280,7 @@ impl Debug for MachineException {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::StackUnderflow => write!(f, "Stack Underflow Exception"),
+            Self::StackOverflow => write!(f, "Stack Overflow Exception"),
             Self::MalformedOperand => write!(f, "Malformed Operand Exception"),
             Self::Arithmetic => write!(f, "Arithmetic Exception"),
             Self::SegmentationFault => write!(f, "Segmentation Fault"),
