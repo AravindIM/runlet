@@ -1,7 +1,6 @@
-use core::fmt;
-use std::{fmt::Debug, ops::Rem, str::FromStr};
+use std::fmt::{Debug, Display};
 
-use num_traits::Num;
+use num_traits::ToPrimitive;
 
 const DEFAULT_STACK_SIZE: usize = 1048576;
 
@@ -9,7 +8,7 @@ pub struct Machine {
     pc: usize,
     stack_pointer: Option<usize>,
     text_segment: Vec<MachineInstruction>,
-    stack: Vec<String>,
+    stack: Vec<Data>,
 }
 
 impl Machine {
@@ -18,7 +17,7 @@ impl Machine {
             pc: 0,
             stack_pointer: None,
             text_segment: vec![],
-            stack: vec!["".to_string(); DEFAULT_STACK_SIZE],
+            stack: vec![Data::Null; DEFAULT_STACK_SIZE],
         }
     }
 
@@ -38,7 +37,7 @@ impl Machine {
         self.text_segment.len()
     }
 
-    fn push(&mut self, word: String) -> Result<(), MachineException> {
+    fn push(&mut self, word: Data) -> Result<(), MachineException> {
         match self.stack_pointer {
             Some(top) => {
                 let next = top + 1;
@@ -58,7 +57,7 @@ impl Machine {
         }
     }
 
-    fn pop(&mut self) -> Result<String, MachineException> {
+    fn pop(&mut self) -> Result<Data, MachineException> {
         match self.stack_pointer {
             Some(top) => {
                 let result = self.stack[top].clone();
@@ -73,50 +72,109 @@ impl Machine {
         }
     }
 
-    fn add<T: Num + Debug + FromStr>(&mut self) -> Result<(), MachineException> {
-        let op1 = self.pop()?.parse::<T>();
-        let op2 = self.pop()?.parse::<T>();
-        if let (Ok(op1), Ok(op2)) = (op1, op2) {
-            let result = op1 + op2;
-            self.push(format!("{:?}", result))?;
-            Ok(())
+    fn add(&mut self, is_float: bool) -> Result<(), MachineException> {
+        let op1 = self.pop()?;
+        let op2 = self.pop()?;
+        if is_float == true {
+            if let (Data::Float(op1), Data::Float(op2)) = (op1, op2) {
+                let result = op1 + op2;
+                self.push(Data::Float(result))?;
+                Ok(())
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
         } else {
-            Err(MachineException::MalformedOperand)
+            if let (Data::Int(op1), Data::Int(op2)) = (op1, op2) {
+                let result = op1 + op2;
+                self.push(Data::Int(result))?;
+                Ok(())
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
         }
     }
 
-    fn sub<T: Num + Debug + FromStr>(&mut self) -> Result<(), MachineException> {
-        let op1 = self.pop()?.parse::<T>();
-        let op2 = self.pop()?.parse::<T>();
-        if let (Ok(op1), Ok(op2)) = (op1, op2) {
-            let result = op1 - op2;
-            self.push(format!("{:?}", result))?;
-            Ok(())
+    fn sub(&mut self, is_float: bool) -> Result<(), MachineException> {
+        let op1 = self.pop()?;
+        let op2 = self.pop()?;
+        if is_float == true {
+            if let (Data::Float(op1), Data::Float(op2)) = (op1, op2) {
+                let result = op1 - op2;
+                self.push(Data::Float(result))?;
+                Ok(())
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
         } else {
-            Err(MachineException::MalformedOperand)
+            if let (Data::Int(op1), Data::Int(op2)) = (op1, op2) {
+                let result = op1 - op2;
+                self.push(Data::Int(result))?;
+                Ok(())
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
         }
     }
 
-    fn mul<T: Num + Debug + FromStr>(&mut self) -> Result<(), MachineException> {
-        let op1 = self.pop()?.parse::<T>();
-        let op2 = self.pop()?.parse::<T>();
-        if let (Ok(op1), Ok(op2)) = (op1, op2) {
-            let result = op1 * op2;
-            self.push(format!("{:?}", result))?;
-            Ok(())
+    fn mul(&mut self, is_float: bool) -> Result<(), MachineException> {
+        let op1 = self.pop()?;
+        let op2 = self.pop()?;
+        if is_float == true {
+            if let (Data::Float(op1), Data::Float(op2)) = (op1, op2) {
+                let result = op1 * op2;
+                self.push(Data::Float(result))?;
+                Ok(())
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
         } else {
-            Err(MachineException::MalformedOperand)
+            if let (Data::Int(op1), Data::Int(op2)) = (op1, op2) {
+                let result = op1 * op2;
+                self.push(Data::Int(result))?;
+                Ok(())
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
         }
     }
 
-    fn div<T: Num + Debug + FromStr>(&mut self) -> Result<(), MachineException> {
-        let op1 = self.pop()?.parse::<T>();
-        let op2 = self.pop()?.parse::<T>();
-        let zero = "0".parse::<T>();
-        if let (Ok(op1), Ok(op2), Ok(zero)) = (op1, op2, zero) {
-            if op2 != zero {
-                let result = op1 / op2;
-                self.push(format!("{:?}", result))?;
+    fn div(&mut self, is_float: bool) -> Result<(), MachineException> {
+        let op1 = self.pop()?;
+        let op2 = self.pop()?;
+        if is_float == true {
+            if let (Data::Float(op1), Data::Float(op2)) = (op1, op2) {
+                if op2 != 0.0 {
+                    let result = op1 / op2;
+                    self.push(Data::Float(result))?;
+                    Ok(())
+                } else {
+                    Err(MachineException::Arithmetic)
+                }
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
+        } else {
+            if let (Data::Int(op1), Data::Int(op2)) = (op1, op2) {
+                if op2 != 0 {
+                    let result = op1 / op2;
+                    self.push(Data::Int(result))?;
+                    Ok(())
+                } else {
+                    Err(MachineException::Arithmetic)
+                }
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
+        }
+    }
+
+    fn rem(&mut self) -> Result<(), MachineException> {
+        let op1 = self.pop()?;
+        let op2 = self.pop()?;
+        if let (Data::Int(op1), Data::Int(op2)) = (op1, op2) {
+            if op2 != 0 {
+                let result = op1 % op2;
+                self.push(Data::Int(result))?;
                 Ok(())
             } else {
                 Err(MachineException::Arithmetic)
@@ -126,28 +184,48 @@ impl Machine {
         }
     }
 
-    fn rem<T: Num + Rem + Debug + FromStr>(&mut self) -> Result<(), MachineException> {
-        let op1 = self.pop()?.parse::<T>();
-        let op2 = self.pop()?.parse::<T>();
-        if let (Ok(op1), Ok(op2)) = (op1, op2) {
-            let result = op1 % op2;
-            self.push(format!("{:?}", result))?;
-            Ok(())
+    fn ncmp(&mut self, is_float: bool) -> Result<(), MachineException> {
+        let op1 = self.pop()?;
+        let op2 = self.pop()?;
+        if is_float == true {
+            if let (Data::Float(op1), Data::Float(op2)) = (op1, op2) {
+                if op1 == op2 {
+                    self.push(Data::Int(0))?;
+                } else if op1 > op2 {
+                    self.push(Data::Int(1))?;
+                } else {
+                    self.push(Data::Int(-1))?;
+                }
+                Ok(())
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
         } else {
-            Err(MachineException::MalformedOperand)
+            if let (Data::Int(op1), Data::Int(op2)) = (op1, op2) {
+                if op1 == op2 {
+                    self.push(Data::Int(0))?;
+                } else if op1 > op2 {
+                    self.push(Data::Int(1))?;
+                } else {
+                    self.push(Data::Int(-1))?;
+                }
+                Ok(())
+            } else {
+                Err(MachineException::MalformedOperand)
+            }
         }
     }
 
-    fn ncmp<T: Num + PartialOrd + Debug + FromStr>(&mut self) -> Result<(), MachineException> {
-        let op1 = self.pop()?.parse::<T>();
-        let op2 = self.pop()?.parse::<T>();
-        if let (Ok(op1), Ok(op2)) = (op1, op2) {
+    fn ccmp(&mut self) -> Result<(), MachineException> {
+        let op1 = self.pop()?;
+        let op2 = self.pop()?;
+        if let (Data::Char(op1), Data::Char(op2)) = (op1, op2) {
             if op1 == op2 {
-                self.push(format!("{}", 0))?;
+                self.push(Data::Int(0))?;
             } else if op1 > op2 {
-                self.push(format!("{}", 1))?;
+                self.push(Data::Int(1))?;
             } else {
-                self.push(format!("{}", -1))?;
+                self.push(Data::Int(-1))?;
             }
             Ok(())
         } else {
@@ -155,36 +233,33 @@ impl Machine {
         }
     }
 
-    fn scmp(&mut self) -> Result<(), MachineException> {
-        let op1 = self.pop()?;
-        let op2 = self.pop()?;
-        if op1 == op2 {
-            self.push(format!("{}", 0))?;
-        } else {
-            self.push(format!("{}", 1))?;
-        }
-        Ok(())
-    }
-
-    fn jmp(&mut self, address: usize) -> Result<(), MachineException> {
-        if address < self.text_segment_end() {
-            self.pc = address;
-            Ok(())
-        } else {
-            Err(MachineException::SegmentationFault)
+    fn jmp(&mut self, address: Data) -> Result<(), MachineException> {
+        match address {
+            Data::Int(address) => match address.to_usize() {
+                Some(address) => {
+                    if address < self.text_segment_end() {
+                        self.pc = address;
+                        Ok(())
+                    } else {
+                        Err(MachineException::SegmentationFault)
+                    }
+                }
+                None => Err(MachineException::SegmentationFault),
+            },
+            _ => Err(MachineException::SegmentationFault),
         }
     }
 
     pub fn execute_instruction(
         &mut self,
         instruction: &MachineInstruction,
-    ) -> Result<Option<String>, MachineException> {
-        let mut result: Option<String> = None;
+    ) -> Result<Option<Data>, MachineException> {
+        let mut result: Option<Data> = None;
         self.append_to_text(instruction);
         while self.pc < self.text_segment_end() {
             match self.current_instruction()? {
                 MachineInstruction::Push(word) => {
-                    self.push(word.to_string())?;
+                    self.push(word)?;
                     result = None;
                     self.pc += 1;
                 }
@@ -193,62 +268,62 @@ impl Machine {
                     self.pc += 1;
                 }
                 MachineInstruction::IAdd => {
-                    self.add::<i64>()?;
+                    self.add(false)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::ISub => {
-                    self.sub::<i64>()?;
+                    self.sub(false)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::IMul => {
-                    self.mul::<i64>()?;
+                    self.mul(false)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::IDiv => {
-                    self.div::<i64>()?;
+                    self.div(false)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::IMod => {
-                    self.rem::<i64>()?;
+                    self.rem()?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::ICmp => {
-                    self.ncmp::<i64>()?;
+                    self.ncmp(false)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::FAdd => {
-                    self.add::<f64>()?;
+                    self.add(true)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::FSub => {
-                    self.sub::<f64>()?;
+                    self.sub(true)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::FMul => {
-                    self.mul::<f64>()?;
+                    self.mul(true)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::FDiv => {
-                    self.div::<f64>()?;
+                    self.div(true)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::FCmp => {
-                    self.ncmp::<f64>()?;
+                    self.ncmp(true)?;
                     result = None;
                     self.pc += 1;
                 }
                 MachineInstruction::SCmp => {
-                    self.scmp()?;
+                    self.ccmp()?;
                     result = None;
                     self.pc += 1;
                 }
@@ -259,12 +334,6 @@ impl Machine {
             }
         }
         Ok(result)
-    }
-}
-
-impl fmt::Debug for Machine {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_list().entries(self.stack.iter().rev()).finish()
     }
 }
 
@@ -290,7 +359,7 @@ impl Debug for MachineException {
 
 #[derive(Clone)]
 pub enum MachineInstruction {
-    Push(String),
+    Push(Data),
     Pop,
     IAdd,
     ISub,
@@ -304,5 +373,35 @@ pub enum MachineInstruction {
     FDiv,
     FCmp,
     SCmp,
-    Jmp(usize),
+    Jmp(Data),
+}
+
+#[derive(Clone)]
+pub enum Data {
+    Null,
+    Int(i64),
+    Float(f64),
+    Char(char),
+}
+
+impl Display for Data {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Null => write!(f, "0"),
+            Self::Int(value) => write!(f, "{}", value),
+            Self::Float(value) => write!(f, "{:?}", value),
+            Self::Char(value) => {
+                let c = match &value {
+                    '\n' => "\\n",
+                    '\r' => "\\r",
+                    '\t' => "\\t",
+                    '\\' => "\\",
+                    '\'' => "\\'",
+                    '\0' => "\\0",
+                    _ => &value.to_string(),
+                };
+                write!(f, "'{}'", c)
+            }
+        }
+    }
 }

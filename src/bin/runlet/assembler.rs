@@ -1,6 +1,6 @@
 use std::fmt::Debug;
 
-use runlet::MachineInstruction;
+use runlet::{Data, MachineInstruction};
 
 pub struct Assembler {}
 
@@ -71,7 +71,7 @@ impl Assembler {
                     Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
                     None => Ok(Some(MachineInstruction::FCmp)),
                 },
-                "scmp" => match operand {
+                "ccmp" => match operand {
                     Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
                     None => Ok(Some(MachineInstruction::SCmp)),
                 },
@@ -114,19 +114,21 @@ impl Assembler {
         return Err(AssemblerError::InvalidOperand(raw_string.to_string()));
     }
 
-    fn parse_word(&self, operand: &str) -> Result<String, AssemblerError> {
-        if operand.parse::<f64>().is_ok() {
-            Ok(operand.to_string())
+    fn parse_word(&self, operand: &str) -> Result<Data, AssemblerError> {
+        if let Ok(operand) = operand.parse::<i64>() {
+            Ok(Data::Int(operand))
+        } else if let Ok(operand) = operand.parse::<f64>() {
+            Ok(Data::Float(operand))
         } else {
-            let formatted_char = self.parse_char(&operand)?.to_string();
-            Ok(formatted_char)
+            let formatted_char = self.parse_char(&operand)?;
+            Ok(Data::Char(formatted_char))
         }
     }
 
-    fn parse_address(&self, raw_string: &str) -> Result<usize, AssemblerError> {
-        raw_string
-            .parse::<usize>()
-            .map_err(|_| AssemblerError::InvalidOperand(raw_string.to_string()))
+    fn parse_address(&self, raw_string: &str) -> Result<Data, AssemblerError> {
+        Ok(Data::Int(raw_string.parse::<i64>().map_err(|_| {
+            AssemblerError::InvalidOperand(raw_string.to_string())
+        })?))
     }
 }
 
