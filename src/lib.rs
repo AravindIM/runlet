@@ -1,7 +1,5 @@
 use std::fmt::{Debug, Display};
 
-use num_traits::ToPrimitive;
-
 const DEFAULT_STACK_SIZE: usize = 1048576;
 
 pub struct Machine {
@@ -196,17 +194,12 @@ impl Machine {
     }
 
     fn jmp(&mut self, address: Data) -> Result<(), MachineException> {
-        let address = address.to_int();
-        match address.to_usize() {
-            Some(address) => {
-                if address < self.text_segment_end() {
-                    self.pc = address;
-                    Ok(())
-                } else {
-                    Err(MachineException::SegmentationFault)
-                }
-            }
-            None => Err(MachineException::SegmentationFault),
+        let address = address.to_int() as usize;
+        if address < self.text_segment_end() {
+            self.pc = address;
+            Ok(())
+        } else {
+            Err(MachineException::SegmentationFault)
         }
     }
 
