@@ -76,21 +76,21 @@ impl Assembler {
                     None => Ok(Some(MachineInstruction::SCmp)),
                 },
                 "jmp" => match operand {
-                    Some(operand) => {
-                        Ok(Some(MachineInstruction::Jmp(self.parse_address(operand)?)))
-                    }
+                    Some(operand) => Ok(Some(MachineInstruction::Jmp(Data::Int(
+                        self.parse_address(operand)?,
+                    )))),
                     None => Err(AssemblerError::MalformedInstruction(line.to_string())),
                 },
                 "load" => match operand {
-                    Some(operand) => {
-                        Ok(Some(MachineInstruction::Load(self.parse_address(operand)?)))
-                    }
+                    Some(operand) => Ok(Some(MachineInstruction::Load(Data::Int(
+                        self.parse_address(operand)?,
+                    )))),
                     None => Err(AssemblerError::MalformedInstruction(line.to_string())),
                 },
                 "store" => match operand {
-                    Some(operand) => Ok(Some(MachineInstruction::Store(
+                    Some(operand) => Ok(Some(MachineInstruction::Store(Data::Int(
                         self.parse_address(operand)?,
-                    ))),
+                    )))),
                     None => Err(AssemblerError::MalformedInstruction(line.to_string())),
                 },
                 _ => Err(AssemblerError::UnknownInstruction(operation.to_string())),
@@ -137,10 +137,10 @@ impl Assembler {
         }
     }
 
-    fn parse_address(&self, raw_string: &str) -> Result<Data, AssemblerError> {
-        Ok(Data::Int(raw_string.parse::<i64>().map_err(|_| {
-            AssemblerError::InvalidOperand(raw_string.to_string())
-        })?))
+    fn parse_address(&self, raw_string: &str) -> Result<i64, AssemblerError> {
+        Ok(raw_string
+            .parse::<i64>()
+            .map_err(|_| AssemblerError::InvalidOperand(raw_string.to_string()))?)
     }
 }
 
