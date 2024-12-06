@@ -1,12 +1,14 @@
 use std::fmt::{Debug, Display};
 
 const DEFAULT_STACK_SIZE: usize = 1048576;
+const DEFAULT_HEAP_SIZE: usize = 268435456;
 
 pub struct Machine {
     pc: usize,
     stack_pointer: Option<usize>,
     text_segment: Vec<MachineInstruction>,
     stack: Vec<Data>,
+    heap: Vec<Data>,
 }
 
 impl Machine {
@@ -16,6 +18,7 @@ impl Machine {
             stack_pointer: None,
             text_segment: vec![],
             stack: vec![Data::Int(0); DEFAULT_STACK_SIZE],
+            heap: vec![Data::Int(0); DEFAULT_HEAP_SIZE],
         }
     }
 
@@ -203,6 +206,35 @@ impl Machine {
         }
     }
 
+    fn load(&mut self, address: Data) -> Result<(), MachineException> {
+        match address {
+            Data::Int(address) => {
+                let word = self
+                    .heap
+                    .get(address as usize)
+                    .ok_or(MachineException::SegmentationFault)?;
+                self.push(word.clone())?;
+                Ok(())
+            }
+            _ => Err(MachineException::MalformedOperand),
+        }
+    }
+
+    fn store(&mut self, address: Data) -> Result<(), MachineException> {
+        let word = self.pop()?;
+        match address {
+            Data::Int(address) => {
+                let pointer = self
+                    .heap
+                    .get_mut(address as usize)
+                    .ok_or(MachineException::SegmentationFault)?;
+                *pointer = word;
+                Ok(())
+            }
+            _ => Err(MachineException::MalformedOperand),
+        }
+    }
+
     pub fn execute_instruction(
         &mut self,
         instruction: &MachineInstruction,
@@ -284,6 +316,16 @@ impl Machine {
                     self.jmp(address)?;
                     result = None;
                 }
+                MachineInstruction::Load(address) => {
+                    self.load(address)?;
+                    result = None;
+                    self.pc += 1;
+                }
+                MachineInstruction::Store(address) => {
+                    self.store(address)?;
+                    result = None;
+                    self.pc += 1;
+                }
             }
         }
         Ok(result)
@@ -327,6 +369,8 @@ pub enum MachineInstruction {
     FCmp,
     SCmp,
     Jmp(Data),
+    Load(Data),
+    Store(Data),
 }
 
 #[derive(Clone)]

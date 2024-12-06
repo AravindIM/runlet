@@ -81,6 +81,18 @@ impl Assembler {
                     }
                     None => Err(AssemblerError::MalformedInstruction(line.to_string())),
                 },
+                "load" => match operand {
+                    Some(operand) => {
+                        Ok(Some(MachineInstruction::Load(self.parse_address(operand)?)))
+                    }
+                    None => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                },
+                "store" => match operand {
+                    Some(operand) => Ok(Some(MachineInstruction::Store(
+                        self.parse_address(operand)?,
+                    ))),
+                    None => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                },
                 _ => Err(AssemblerError::UnknownInstruction(operation.to_string())),
             }
         } else {
