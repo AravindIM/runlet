@@ -12,9 +12,14 @@ cargo run
 Contact me at: aravindim@yahoo.com
 
 ## Roadmap
-- [ ] push instructions
-- [ ] pop instructions
-- [ ] math instructions
+- [x] push instruction
+- [x] pop instruction
+- [x] math instructions
+- [x] load instructions
+- [x] store instructions
+- [x] cmp jmp instructions
+- [x] unconditional jmp instruction
+- [ ] conditional jmp instuctions
 - [ ] standard io instuctions
 
 ## Contributing
