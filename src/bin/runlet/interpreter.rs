@@ -64,9 +64,9 @@ fn interpret_line(
     let line = rl.readline(&format!("[{}]{}>> ", text_end, prev_stat))?;
     let input = line;
     let assembler = Assembler::new();
+    rl.add_history_entry(&input)?;
     match assembler.assemble(&input)? {
         Some(instruction) => {
-            rl.add_history_entry(input)?;
             let result = machine.execute_instruction(&instruction)?;
             match result {
                 Some(output) => println!("{}", output),
