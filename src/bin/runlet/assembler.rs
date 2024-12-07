@@ -89,6 +89,13 @@ impl Assembler {
                     ))),
                     None => Err(AssemblerError::MalformedInstruction(line.to_string())),
                 },
+                "jne" => match operand {
+                    Some(operand) => Ok(Some(MachineInstruction::Jmp(
+                        Jmp::NotEqual,
+                        Data::Int(self.parse_address(operand)?),
+                    ))),
+                    None => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                },
                 "jl" => match operand {
                     Some(operand) => Ok(Some(MachineInstruction::Jmp(
                         Jmp::LessThan,

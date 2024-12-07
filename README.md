@@ -15,13 +15,33 @@ Contact me at: aravindim@yahoo.com
 - [x] push instruction
 - [x] pop instruction
 - [x] math instructions
-- [x] lload instruction
-- [x] aload instructions
-- [x] lstore instruction
-- [x] astore instruction
-- [x] cmp jmp instructions
-- [x] unconditional jmp instruction
-- [x] conditional jmp instuctions
+    - [x] iadd instructions
+    - [x] isub instructions
+    - [x] imul instructions
+    - [x] idiv instructions
+    - [x] imod instructions
+    - [x] fadd instructions
+    - [x] fsub instructions
+    - [x] fmul instructions
+    - [x] fdiv instructions
+- [x] load instructions
+    - [x] lload instruction
+    - [x] aload instruction
+- [x] store instructions
+    - [x] lstore instruction
+    - [x] astore instruction
+- [x] cmp jmp instruction
+    - [x] icmp jmp instructions
+    - [x] fcmp jmp instructions
+    - [x] ccmp jmp instructions
+    - [x] unconditional jmp instruction (jmp)
+- [x] conditional jmp instuctions (je, jne, jl, jg, jle, jge)
+    - [x] je instruction
+    - [x] jne instruction
+    - [x] jl instruction
+    - [x] jg instruction
+    - [x] jle instruction
+    - [x] jge instruction
 - [ ] standard io instuctions
 
 ## Contributing

@@ -223,6 +223,19 @@ impl Machine {
                     Ok(false)
                 }
             }
+            Jmp::NotEqual => {
+                let op1 = self.pop()?.to_int();
+                if op1 != CMP_EQUAL {
+                    if address < self.text_segment_end() {
+                        self.pc = address;
+                        Ok(true)
+                    } else {
+                        Err(MachineException::SegmentationFault)
+                    }
+                } else {
+                    Ok(false)
+                }
+            }
             Jmp::LessThan => {
                 let op1 = self.pop()?.to_int();
                 if op1 == CMP_LESS_THAN {
@@ -526,6 +539,7 @@ impl Display for Data {
 pub enum Jmp {
     Unconditional,
     Equal,
+    NotEqual,
     LessThan,
     GreaterThan,
     LessThanEqual,
