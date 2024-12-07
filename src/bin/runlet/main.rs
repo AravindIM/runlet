@@ -10,10 +10,11 @@ fn main() {
     let mut machine = Machine::new();
     match args.get(1) {
         Some(path) => {
-            let instructions = assemble_file(path);
-            match instructions {
-                Ok(instructions) => {
-                    machine.append_to_text(instructions);
+            let assembler_output = assemble_file(path);
+            match assembler_output {
+                Ok(assembler_output) => {
+                    machine.append_to_jmp_table(assembler_output.jmp_table);
+                    machine.append_to_text(assembler_output.instructions);
                     if let Err(e) = machine.run() {
                         eprintln!("ERROR: {:?}", e);
                     }

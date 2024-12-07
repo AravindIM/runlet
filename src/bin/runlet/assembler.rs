@@ -1,165 +1,299 @@
-use std::{fmt::Debug, fs::read_to_string};
+use std::{collections::HashMap, fmt::Debug, fs::read_to_string};
 
+use regex::Regex;
 use runlet::{Data, Jmp, MachineInstruction};
 
-pub fn assemble_file(path: &str) -> Result<Vec<MachineInstruction>, AssemblerError> {
+pub struct AssemblerOutput {
+    pub pc: usize,
+    pub instructions: Vec<MachineInstruction>,
+    pub jmp_table: HashMap<String, usize>,
+}
+
+impl AssemblerOutput {
+    pub fn new() -> Self {
+        Self {
+            pc: 0,
+            instructions: vec![],
+            jmp_table: HashMap::new(),
+        }
+    }
+}
+
+pub fn assemble_file(path: &str) -> Result<AssemblerOutput, AssemblerError> {
     let code = read_to_string(path).map_err(|_| AssemblerError::FileReadError(path.to_owned()))?;
-    assemble_string(&code)
+    let pc: usize = 0;
+    assemble_string(&code, pc)
 }
 
-fn assemble_string(code: &str) -> Result<Vec<MachineInstruction>, AssemblerError> {
-    let mut instructions: Vec<MachineInstruction> = vec![];
+fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerError> {
+    let mut assembler_output = AssemblerOutput::new();
+    assembler_output.pc = pc;
+
     for line in code.lines() {
-        match assemble_line(line)? {
-            Some(instruction) => {
-                instructions.push(instruction);
+        let instruction: Vec<String> = line
+            .trim()
+            .splitn(2, ' ')
+            .map(|word| word.to_string())
+            .collect();
+
+        if let Some(operation) = instruction.get(0) {
+            let operand = instruction.get(1);
+            if let Some(label) = parse_label(operation) {
+                match operand {
+                    Some(_) => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    None => {
+                        assembler_output
+                            .jmp_table
+                            .insert(label, assembler_output.pc + 1);
+                    }
+                }
+            } else {
+                match operation.as_str() {
+                    "push" => match operand {
+                        Some(operand) => {
+                            assembler_output
+                                .instructions
+                                .push(MachineInstruction::Push(parse_word(operand)?));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    "pop" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::Pop);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "iadd" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::IAdd);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "isub" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::ISub);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "imul" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::IMul);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "idiv" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::IDiv);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "imod" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::IMod);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "icmp" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::ICmp);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "fadd" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::FAdd);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "fsub" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::FSub);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "fmul" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::FMul);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "fdiv" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::FDiv);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "fcmp" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::FCmp);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "ccmp" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output.instructions.push(MachineInstruction::SCmp);
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "jmp" => match operand {
+                        Some(operand) => {
+                            assembler_output.instructions.push(MachineInstruction::Jmp(
+                                Jmp::Unconditional,
+                                parse_target(operand)?,
+                            ));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    "je" => match operand {
+                        Some(operand) => {
+                            assembler_output
+                                .instructions
+                                .push(MachineInstruction::Jmp(Jmp::Equal, parse_target(operand)?));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    "jne" => match operand {
+                        Some(operand) => {
+                            assembler_output.instructions.push(MachineInstruction::Jmp(
+                                Jmp::NotEqual,
+                                parse_target(operand)?,
+                            ));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    "jl" => match operand {
+                        Some(operand) => {
+                            assembler_output.instructions.push(MachineInstruction::Jmp(
+                                Jmp::LessThan,
+                                parse_target(operand)?,
+                            ));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    "jg" => match operand {
+                        Some(operand) => {
+                            assembler_output.instructions.push(MachineInstruction::Jmp(
+                                Jmp::GreaterThan,
+                                parse_target(operand)?,
+                            ));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    "jle" => match operand {
+                        Some(operand) => {
+                            assembler_output.instructions.push(MachineInstruction::Jmp(
+                                Jmp::LessThanEqual,
+                                parse_target(operand)?,
+                            ));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    "jge" => match operand {
+                        Some(operand) => {
+                            assembler_output.instructions.push(MachineInstruction::Jmp(
+                                Jmp::GreaterThanEqual,
+                                parse_target(operand)?,
+                            ));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    "lload" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output
+                                .instructions
+                                .push(MachineInstruction::Load(None));
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "lstore" => match operand {
+                        Some(_) => {
+                            return Err(AssemblerError::MalformedInstruction(line.to_string()))
+                        }
+                        None => {
+                            assembler_output
+                                .instructions
+                                .push(MachineInstruction::Store(None));
+                            assembler_output.pc += 1;
+                        }
+                    },
+                    "aload" => match operand {
+                        Some(operand) => {
+                            assembler_output
+                                .instructions
+                                .push(MachineInstruction::Load(Some(Data::Int(parse_address(
+                                    operand,
+                                )?))));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    "astore" => match operand {
+                        Some(operand) => {
+                            assembler_output
+                                .instructions
+                                .push(MachineInstruction::Store(Some(Data::Int(parse_address(
+                                    operand,
+                                )?))));
+                            assembler_output.pc += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
+                    _ => return Err(AssemblerError::UnknownInstruction(operation.to_string())),
+                }
             }
-            None => {}
         }
     }
-    Ok(instructions)
-}
-
-fn assemble_line(line: &str) -> Result<Option<MachineInstruction>, AssemblerError> {
-    let instruction: Vec<String> = line
-        .trim()
-        .splitn(2, ' ')
-        .map(|word| word.to_string())
-        .collect();
-
-    if let Some(operation) = instruction.get(0) {
-        let operand = instruction.get(1);
-        match operation.as_str() {
-            "push" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Push(parse_word(operand)?))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            "pop" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::Pop)),
-            },
-            "iadd" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::IAdd)),
-            },
-            "isub" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::ISub)),
-            },
-            "imul" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::IMul)),
-            },
-            "idiv" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::IDiv)),
-            },
-            "imod" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::IMod)),
-            },
-            "icmp" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::ICmp)),
-            },
-            "fadd" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::FAdd)),
-            },
-            "fsub" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::FSub)),
-            },
-            "fmul" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::FMul)),
-            },
-            "fdiv" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::FDiv)),
-            },
-            "fcmp" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::FCmp)),
-            },
-            "ccmp" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::SCmp)),
-            },
-            "jmp" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Jmp(
-                    Jmp::Unconditional,
-                    Data::Int(parse_address(operand)?),
-                ))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            "je" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Jmp(
-                    Jmp::Equal,
-                    Data::Int(parse_address(operand)?),
-                ))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            "jne" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Jmp(
-                    Jmp::NotEqual,
-                    Data::Int(parse_address(operand)?),
-                ))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            "jl" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Jmp(
-                    Jmp::LessThan,
-                    Data::Int(parse_address(operand)?),
-                ))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            "jg" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Jmp(
-                    Jmp::GreaterThan,
-                    Data::Int(parse_address(operand)?),
-                ))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            "jle" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Jmp(
-                    Jmp::LessThanEqual,
-                    Data::Int(parse_address(operand)?),
-                ))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            "jge" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Jmp(
-                    Jmp::GreaterThanEqual,
-                    Data::Int(parse_address(operand)?),
-                ))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            "lload" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::Load(None))),
-            },
-            "lstore" => match operand {
-                Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
-                None => Ok(Some(MachineInstruction::Store(None))),
-            },
-            "aload" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Load(Some(Data::Int(
-                    parse_address(operand)?,
-                ))))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            "astore" => match operand {
-                Some(operand) => Ok(Some(MachineInstruction::Store(Some(Data::Int(
-                    parse_address(operand)?,
-                ))))),
-                None => Err(AssemblerError::MalformedInstruction(line.to_string())),
-            },
-            _ => Err(AssemblerError::UnknownInstruction(operation.to_string())),
-        }
-    } else {
-        Ok(None)
-    }
+    Ok(assembler_output)
 }
 
 fn parse_char(raw_string: &str) -> Result<char, AssemblerError> {
@@ -205,12 +339,33 @@ fn parse_address(raw_string: &str) -> Result<i64, AssemblerError> {
         .map_err(|_| AssemblerError::InvalidOperand(raw_string.to_string()))?)
 }
 
+fn parse_target(raw_string: &str) -> Result<String, AssemblerError> {
+    let target_regex = Regex::new(r"^([A-Za-z_][A-Za-z_0-9]+)$").unwrap();
+    if let Some(captures) = target_regex.captures(raw_string) {
+        if let Some(label) = captures.get(0) {
+            return Ok(label.as_str().to_string());
+        }
+    }
+    return Err(AssemblerError::InvalidOperand(raw_string.to_string()));
+}
+
+fn parse_label(raw_string: &str) -> Option<String> {
+    let label_regex = Regex::new(r"^([A-Za-z_][A-Za-z_0-9]+):$").unwrap();
+    if let Some(captures) = label_regex.captures(raw_string) {
+        if let Some(label) = captures.get(0) {
+            return Some(label.as_str().to_string());
+        }
+    }
+    return None;
+}
+
 pub enum AssemblerError {
     FileReadError(String),
     UnknownInstruction(String),
     InvalidOperand(String),
     MalformedInstruction(String),
 }
+
 impl Debug for AssemblerError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {

@@ -1,4 +1,7 @@
-use std::fmt::{Debug, Display};
+use std::{
+    collections::HashMap,
+    fmt::{Debug, Display},
+};
 
 const DEFAULT_STACK_SIZE: usize = 1048576;
 const DEFAULT_HEAP_SIZE: usize = 268435456;
@@ -12,6 +15,7 @@ pub struct Machine {
     text_segment: Vec<MachineInstruction>,
     stack: Vec<Data>,
     heap: Vec<Data>,
+    jmp_table: HashMap<String, usize>,
 }
 
 impl Machine {
@@ -22,6 +26,7 @@ impl Machine {
             text_segment: vec![],
             stack: vec![Data::Int(0); DEFAULT_STACK_SIZE],
             heap: vec![Data::Int(0); DEFAULT_HEAP_SIZE],
+            jmp_table: HashMap::new(),
         }
     }
 
@@ -29,6 +34,10 @@ impl Machine {
         for instruction in instructions {
             self.text_segment.push(instruction.clone());
         }
+    }
+
+    pub fn append_to_jmp_table(&mut self, jmp_table: HashMap<String, usize>) {
+        self.jmp_table.extend(jmp_table);
     }
 
     fn current_instruction(&self) -> Result<MachineInstruction, MachineException> {
@@ -200,8 +209,12 @@ impl Machine {
         Ok(())
     }
 
-    fn jmp(&mut self, jmp_type: Jmp, address: Data) -> Result<bool, MachineException> {
-        let address = address.to_int() as usize;
+    fn jmp(&mut self, jmp_type: Jmp, label: String) -> Result<bool, MachineException> {
+        let address = *self
+            .jmp_table
+            .get(&label)
+            .ok_or(MachineException::SegmentationFault)?;
+
         match jmp_type {
             Jmp::Unconditional => {
                 if address < self.text_segment_end() {
@@ -469,7 +482,7 @@ pub enum MachineInstruction {
     FDiv,
     FCmp,
     SCmp,
-    Jmp(Jmp, Data),
+    Jmp(Jmp, String),
     Load(Option<Data>),
     Store(Option<Data>),
 }

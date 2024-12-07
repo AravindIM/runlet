@@ -32,18 +32,20 @@ Contact me at: aravindim@yahoo.com
     - [x] store instructions
         - [x] lstore instruction
         - [x] astore instruction
-    - [x] cmp jmp instruction
-        - [x] icmp jmp instructions
-        - [x] fcmp jmp instructions
-        - [x] ccmp jmp instructions
+    - [x] cmp instruction
+        - [x] icmp instructions
+        - [x] fcmp instructions
+        - [x] ccmp instructions
+    - [x] jmp instructions
+        - [x] jmp table
         - [x] unconditional jmp instruction (jmp)
-    - [x] conditional jmp instuctions
-        - [x] je instruction
-        - [x] jne instruction
-        - [x] jl instruction
-        - [x] jg instruction
-        - [x] jle instruction
-        - [x] jge instruction
+        - [x] conditional jmp instuctions
+            - [x] je instruction
+            - [x] jne instruction
+            - [x] jl instruction
+            - [x] jg instruction
+            - [x] jle instruction
+            - [x] jge instruction
     - [ ] standard io instuctions
 
 ## Contributing
