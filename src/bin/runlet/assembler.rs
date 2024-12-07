@@ -117,16 +117,24 @@ impl Assembler {
                     ))),
                     None => Err(AssemblerError::MalformedInstruction(line.to_string())),
                 },
-                "load" => match operand {
-                    Some(operand) => Ok(Some(MachineInstruction::Load(Data::Int(
+                "lload" => match operand {
+                    Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    None => Ok(Some(MachineInstruction::Load(None))),
+                },
+                "lstore" => match operand {
+                    Some(_) => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    None => Ok(Some(MachineInstruction::Store(None))),
+                },
+                "aload" => match operand {
+                    Some(operand) => Ok(Some(MachineInstruction::Load(Some(Data::Int(
                         self.parse_address(operand)?,
-                    )))),
+                    ))))),
                     None => Err(AssemblerError::MalformedInstruction(line.to_string())),
                 },
-                "store" => match operand {
-                    Some(operand) => Ok(Some(MachineInstruction::Store(Data::Int(
+                "astore" => match operand {
+                    Some(operand) => Ok(Some(MachineInstruction::Store(Some(Data::Int(
                         self.parse_address(operand)?,
-                    )))),
+                    ))))),
                     None => Err(AssemblerError::MalformedInstruction(line.to_string())),
                 },
                 _ => Err(AssemblerError::UnknownInstruction(operation.to_string())),

@@ -15,8 +15,10 @@ Contact me at: aravindim@yahoo.com
 - [x] push instruction
 - [x] pop instruction
 - [x] math instructions
-- [x] load instructions
-- [x] store instructions
+- [x] lload instruction
+- [x] aload instructions
+- [x] lstore instruction
+- [x] astore instruction
 - [x] cmp jmp instructions
 - [x] unconditional jmp instruction
 - [x] conditional jmp instuctions

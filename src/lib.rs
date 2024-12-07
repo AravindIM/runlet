@@ -391,16 +391,32 @@ impl Machine {
                     }
                     result = None;
                 }
-                MachineInstruction::Load(address) => {
-                    self.load(address)?;
-                    result = None;
-                    self.pc += 1;
-                }
-                MachineInstruction::Store(address) => {
-                    self.store(address)?;
-                    result = None;
-                    self.pc += 1;
-                }
+                MachineInstruction::Load(address) => match address {
+                    Some(address) => {
+                        self.load(address)?;
+                        result = None;
+                        self.pc += 1;
+                    }
+                    None => {
+                        let address = self.pop()?;
+                        self.load(address)?;
+                        result = None;
+                        self.pc += 1;
+                    }
+                },
+                MachineInstruction::Store(address) => match address {
+                    Some(address) => {
+                        self.store(address)?;
+                        result = None;
+                        self.pc += 1;
+                    }
+                    None => {
+                        let address = self.pop()?;
+                        self.store(address)?;
+                        result = None;
+                        self.pc += 1;
+                    }
+                },
             }
         }
         Ok(result)
@@ -444,8 +460,8 @@ pub enum MachineInstruction {
     FCmp,
     SCmp,
     Jmp(Jmp, Data),
-    Load(Data),
-    Store(Data),
+    Load(Option<Data>),
+    Store(Option<Data>),
 }
 
 #[derive(Clone)]
