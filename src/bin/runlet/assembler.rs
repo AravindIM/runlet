@@ -4,7 +4,7 @@ use regex::Regex;
 use runlet::{Data, Jmp, MachineInstruction};
 
 pub struct AssemblerOutput {
-    pub pc: usize,
+    pub text_segment_end: usize,
     pub instructions: Vec<MachineInstruction>,
     pub jmp_table: HashMap<String, usize>,
 }
@@ -12,7 +12,7 @@ pub struct AssemblerOutput {
 impl AssemblerOutput {
     pub fn new() -> Self {
         Self {
-            pc: 0,
+            text_segment_end: 0,
             instructions: vec![],
             jmp_table: HashMap::new(),
         }
@@ -21,13 +21,13 @@ impl AssemblerOutput {
 
 pub fn assemble_file(path: &str) -> Result<AssemblerOutput, AssemblerError> {
     let code = read_to_string(path).map_err(|_| AssemblerError::FileReadError(path.to_owned()))?;
-    let pc: usize = 0;
-    assemble_string(&code, pc)
+    let text_segment_end: usize = 0;
+    assemble_string(&code, text_segment_end)
 }
 
-fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerError> {
+fn assemble_string(code: &str, text_segment_end: usize) -> Result<AssemblerOutput, AssemblerError> {
     let mut assembler_output = AssemblerOutput::new();
-    assembler_output.pc = pc;
+    assembler_output.text_segment_end = text_segment_end;
 
     for line in code.lines() {
         let instruction: Vec<String> = line
@@ -44,7 +44,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                     None => {
                         assembler_output
                             .jmp_table
-                            .insert(label, assembler_output.pc + 1);
+                            .insert(label, assembler_output.text_segment_end);
                     }
                 }
             } else {
@@ -54,7 +54,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                             assembler_output
                                 .instructions
                                 .push(MachineInstruction::Push(parse_word(operand)?));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -64,7 +64,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::Pop);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "iadd" => match operand {
@@ -73,7 +73,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::IAdd);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "isub" => match operand {
@@ -82,7 +82,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::ISub);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "imul" => match operand {
@@ -91,7 +91,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::IMul);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "idiv" => match operand {
@@ -100,7 +100,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::IDiv);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "imod" => match operand {
@@ -109,7 +109,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::IMod);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "icmp" => match operand {
@@ -118,7 +118,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::ICmp);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "fadd" => match operand {
@@ -127,7 +127,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::FAdd);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "fsub" => match operand {
@@ -136,7 +136,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::FSub);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "fmul" => match operand {
@@ -145,7 +145,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::FMul);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "fdiv" => match operand {
@@ -154,7 +154,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::FDiv);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "fcmp" => match operand {
@@ -163,7 +163,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::FCmp);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "ccmp" => match operand {
@@ -172,7 +172,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                         }
                         None => {
                             assembler_output.instructions.push(MachineInstruction::SCmp);
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "jmp" => match operand {
@@ -181,7 +181,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                                 Jmp::Unconditional,
                                 parse_target(operand)?,
                             ));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -190,7 +190,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                             assembler_output
                                 .instructions
                                 .push(MachineInstruction::Jmp(Jmp::Equal, parse_target(operand)?));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -200,7 +200,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                                 Jmp::NotEqual,
                                 parse_target(operand)?,
                             ));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -210,7 +210,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                                 Jmp::LessThan,
                                 parse_target(operand)?,
                             ));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -220,7 +220,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                                 Jmp::GreaterThan,
                                 parse_target(operand)?,
                             ));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -230,7 +230,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                                 Jmp::LessThanEqual,
                                 parse_target(operand)?,
                             ));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -240,7 +240,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                                 Jmp::GreaterThanEqual,
                                 parse_target(operand)?,
                             ));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -252,7 +252,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                             assembler_output
                                 .instructions
                                 .push(MachineInstruction::Load(None));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "lstore" => match operand {
@@ -263,7 +263,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                             assembler_output
                                 .instructions
                                 .push(MachineInstruction::Store(None));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                     },
                     "aload" => match operand {
@@ -273,7 +273,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                                 .push(MachineInstruction::Load(Some(Data::Int(parse_address(
                                     operand,
                                 )?))));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -284,7 +284,7 @@ fn assemble_string(code: &str, pc: usize) -> Result<AssemblerOutput, AssemblerEr
                                 .push(MachineInstruction::Store(Some(Data::Int(parse_address(
                                     operand,
                                 )?))));
-                            assembler_output.pc += 1;
+                            assembler_output.text_segment_end += 1;
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
@@ -352,7 +352,7 @@ fn parse_target(raw_string: &str) -> Result<String, AssemblerError> {
 fn parse_label(raw_string: &str) -> Option<String> {
     let label_regex = Regex::new(r"^([A-Za-z_][A-Za-z_0-9]+):$").unwrap();
     if let Some(captures) = label_regex.captures(raw_string) {
-        if let Some(label) = captures.get(0) {
+        if let Some(label) = captures.get(1) {
             return Some(label.as_str().to_string());
         }
     }
