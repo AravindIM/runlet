@@ -25,9 +25,10 @@ impl Machine {
         }
     }
 
-    fn append_to_text(&mut self, instruction: &MachineInstruction) {
-        self.text_segment.push(instruction.clone());
-        self.pc = self.text_segment_end() - 1;
+    pub fn append_to_text(&mut self, instructions: Vec<MachineInstruction>) {
+        for instruction in instructions {
+            self.text_segment.push(instruction.clone());
+        }
     }
 
     fn current_instruction(&self) -> Result<MachineInstruction, MachineException> {
@@ -320,12 +321,8 @@ impl Machine {
         }
     }
 
-    pub fn execute_instruction(
-        &mut self,
-        instruction: &MachineInstruction,
-    ) -> Result<Option<Data>, MachineException> {
+    pub fn run(&mut self) -> Result<Option<Data>, MachineException> {
         let mut result: Option<Data> = None;
-        self.append_to_text(instruction);
         while self.pc < self.text_segment_end() {
             match self.current_instruction()? {
                 MachineInstruction::Push(word) => {

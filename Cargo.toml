@@ -1,7 +1,6 @@
 [package]
 name = "runlet"
-version = "0.29.0"
+version = "1.0.0"
 edition = "2021"
 
 [dependencies]
-rustyline = "15.0.0"

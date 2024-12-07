@@ -12,37 +12,39 @@ cargo run
 Contact me at: aravindim@yahoo.com
 
 ## Roadmap
-- [x] push instruction
-- [x] pop instruction
-- [x] math instructions
-    - [x] iadd instructions
-    - [x] isub instructions
-    - [x] imul instructions
-    - [x] idiv instructions
-    - [x] imod instructions
-    - [x] fadd instructions
-    - [x] fsub instructions
-    - [x] fmul instructions
-    - [x] fdiv instructions
-- [x] load instructions
-    - [x] lload instruction
-    - [x] aload instruction
-- [x] store instructions
-    - [x] lstore instruction
-    - [x] astore instruction
-- [x] cmp jmp instruction
-    - [x] icmp jmp instructions
-    - [x] fcmp jmp instructions
-    - [x] ccmp jmp instructions
-    - [x] unconditional jmp instruction (jmp)
-- [x] conditional jmp instuctions
-    - [x] je instruction
-    - [x] jne instruction
-    - [x] jl instruction
-    - [x] jg instruction
-    - [x] jle instruction
-    - [x] jge instruction
-- [ ] standard io instuctions
+- [x] Assemble File
+- [ ] Instruction Set
+    - [x] push instruction
+    - [x] pop instruction
+    - [x] math instructions
+        - [x] iadd instructions
+        - [x] isub instructions
+        - [x] imul instructions
+        - [x] idiv instructions
+        - [x] imod instructions
+        - [x] fadd instructions
+        - [x] fsub instructions
+        - [x] fmul instructions
+        - [x] fdiv instructions
+    - [x] load instructions
+        - [x] lload instruction
+        - [x] aload instruction
+    - [x] store instructions
+        - [x] lstore instruction
+        - [x] astore instruction
+    - [x] cmp jmp instruction
+        - [x] icmp jmp instructions
+        - [x] fcmp jmp instructions
+        - [x] ccmp jmp instructions
+        - [x] unconditional jmp instruction (jmp)
+    - [x] conditional jmp instuctions
+        - [x] je instruction
+        - [x] jne instruction
+        - [x] jl instruction
+        - [x] jg instruction
+        - [x] jle instruction
+        - [x] jge instruction
+    - [ ] standard io instuctions
 
 ## Contributing
 - Open to contributions
