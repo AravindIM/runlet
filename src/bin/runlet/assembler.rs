@@ -1,6 +1,6 @@
 use std::fmt::Debug;
 
-use runlet::{Data, MachineInstruction};
+use runlet::{Data, Jmp, MachineInstruction};
 
 pub struct Assembler {}
 
@@ -76,9 +76,45 @@ impl Assembler {
                     None => Ok(Some(MachineInstruction::SCmp)),
                 },
                 "jmp" => match operand {
-                    Some(operand) => Ok(Some(MachineInstruction::Jmp(Data::Int(
-                        self.parse_address(operand)?,
-                    )))),
+                    Some(operand) => Ok(Some(MachineInstruction::Jmp(
+                        Jmp::Unconditional,
+                        Data::Int(self.parse_address(operand)?),
+                    ))),
+                    None => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                },
+                "je" => match operand {
+                    Some(operand) => Ok(Some(MachineInstruction::Jmp(
+                        Jmp::Equal,
+                        Data::Int(self.parse_address(operand)?),
+                    ))),
+                    None => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                },
+                "jl" => match operand {
+                    Some(operand) => Ok(Some(MachineInstruction::Jmp(
+                        Jmp::LessThan,
+                        Data::Int(self.parse_address(operand)?),
+                    ))),
+                    None => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                },
+                "jg" => match operand {
+                    Some(operand) => Ok(Some(MachineInstruction::Jmp(
+                        Jmp::GreaterThan,
+                        Data::Int(self.parse_address(operand)?),
+                    ))),
+                    None => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                },
+                "jle" => match operand {
+                    Some(operand) => Ok(Some(MachineInstruction::Jmp(
+                        Jmp::LessThanEqual,
+                        Data::Int(self.parse_address(operand)?),
+                    ))),
+                    None => Err(AssemblerError::MalformedInstruction(line.to_string())),
+                },
+                "jge" => match operand {
+                    Some(operand) => Ok(Some(MachineInstruction::Jmp(
+                        Jmp::GreaterThanEqual,
+                        Data::Int(self.parse_address(operand)?),
+                    ))),
                     None => Err(AssemblerError::MalformedInstruction(line.to_string())),
                 },
                 "load" => match operand {

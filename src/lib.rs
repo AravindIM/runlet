@@ -2,6 +2,9 @@ use std::fmt::{Debug, Display};
 
 const DEFAULT_STACK_SIZE: usize = 1048576;
 const DEFAULT_HEAP_SIZE: usize = 268435456;
+const CMP_EQUAL: i64 = 0;
+const CMP_LESS_THAN: i64 = -1;
+const CMP_GREATER_THAN: i64 = 1;
 
 pub struct Machine {
     pc: usize,
@@ -162,22 +165,22 @@ impl Machine {
             let op1 = self.pop()?.to_float();
             let op2 = self.pop()?.to_float();
             if op1 == op2 {
-                self.push(Data::Int(0))?;
+                self.push(Data::Int(CMP_EQUAL))?;
             } else if op1 > op2 {
-                self.push(Data::Int(1))?;
+                self.push(Data::Int(CMP_GREATER_THAN))?;
             } else {
-                self.push(Data::Int(-1))?;
+                self.push(Data::Int(CMP_LESS_THAN))?;
             }
             Ok(())
         } else {
             let op1 = self.pop()?.to_int();
             let op2 = self.pop()?.to_int();
             if op1 == op2 {
-                self.push(Data::Int(0))?;
+                self.push(Data::Int(CMP_EQUAL))?;
             } else if op1 > op2 {
-                self.push(Data::Int(1))?;
+                self.push(Data::Int(CMP_GREATER_THAN))?;
             } else {
-                self.push(Data::Int(-1))?;
+                self.push(Data::Int(CMP_LESS_THAN))?;
             }
             Ok(())
         }
@@ -187,22 +190,91 @@ impl Machine {
         let op1 = self.pop()?.to_char()?;
         let op2 = self.pop()?.to_char()?;
         if op1 == op2 {
-            self.push(Data::Int(0))?;
+            self.push(Data::Int(CMP_EQUAL))?;
         } else if op1 > op2 {
-            self.push(Data::Int(1))?;
+            self.push(Data::Int(CMP_GREATER_THAN))?;
         } else {
-            self.push(Data::Int(-1))?;
+            self.push(Data::Int(CMP_LESS_THAN))?;
         }
         Ok(())
     }
 
-    fn jmp(&mut self, address: Data) -> Result<(), MachineException> {
+    fn jmp(&mut self, jmp_type: Jmp, address: Data) -> Result<bool, MachineException> {
         let address = address.to_int() as usize;
-        if address < self.text_segment_end() {
-            self.pc = address;
-            Ok(())
-        } else {
-            Err(MachineException::SegmentationFault)
+        match jmp_type {
+            Jmp::Unconditional => {
+                if address < self.text_segment_end() {
+                    self.pc = address;
+                    Ok(true)
+                } else {
+                    Err(MachineException::SegmentationFault)
+                }
+            }
+            Jmp::Equal => {
+                let op1 = self.pop()?.to_int();
+                if op1 == CMP_EQUAL {
+                    if address < self.text_segment_end() {
+                        self.pc = address;
+                        Ok(true)
+                    } else {
+                        Err(MachineException::SegmentationFault)
+                    }
+                } else {
+                    Ok(false)
+                }
+            }
+            Jmp::LessThan => {
+                let op1 = self.pop()?.to_int();
+                if op1 == CMP_LESS_THAN {
+                    if address < self.text_segment_end() {
+                        self.pc = address;
+                        Ok(true)
+                    } else {
+                        Err(MachineException::SegmentationFault)
+                    }
+                } else {
+                    Ok(false)
+                }
+            }
+            Jmp::GreaterThan => {
+                let op1 = self.pop()?.to_int();
+                if op1 == CMP_GREATER_THAN {
+                    if address < self.text_segment_end() {
+                        self.pc = address;
+                        Ok(true)
+                    } else {
+                        Err(MachineException::SegmentationFault)
+                    }
+                } else {
+                    Ok(false)
+                }
+            }
+            Jmp::LessThanEqual => {
+                let op1 = self.pop()?.to_int();
+                if op1 == CMP_EQUAL || op1 == CMP_LESS_THAN {
+                    if address < self.text_segment_end() {
+                        self.pc = address;
+                        Ok(true)
+                    } else {
+                        Err(MachineException::SegmentationFault)
+                    }
+                } else {
+                    Ok(false)
+                }
+            }
+            Jmp::GreaterThanEqual => {
+                let op1 = self.pop()?.to_int();
+                if op1 == CMP_EQUAL || op1 == CMP_GREATER_THAN {
+                    if address < self.text_segment_end() {
+                        self.pc = address;
+                        Ok(true)
+                    } else {
+                        Err(MachineException::SegmentationFault)
+                    }
+                } else {
+                    Ok(false)
+                }
+            }
         }
     }
 
@@ -312,8 +384,11 @@ impl Machine {
                     result = None;
                     self.pc += 1;
                 }
-                MachineInstruction::Jmp(address) => {
-                    self.jmp(address)?;
+                MachineInstruction::Jmp(jmp_type, address) => {
+                    let is_jmp_taken = self.jmp(jmp_type, address)?;
+                    if is_jmp_taken == false {
+                        self.pc += 1;
+                    }
                     result = None;
                 }
                 MachineInstruction::Load(address) => {
@@ -368,7 +443,7 @@ pub enum MachineInstruction {
     FDiv,
     FCmp,
     SCmp,
-    Jmp(Data),
+    Jmp(Jmp, Data),
     Load(Data),
     Store(Data),
 }
@@ -429,4 +504,14 @@ impl Display for Data {
             }
         }
     }
+}
+
+#[derive(Clone)]
+pub enum Jmp {
+    Unconditional,
+    Equal,
+    LessThan,
+    GreaterThan,
+    LessThanEqual,
+    GreaterThanEqual,
 }
