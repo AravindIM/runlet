@@ -19,7 +19,7 @@ Contact me at: aravindim@yahoo.com
 - [x] store instructions
 - [x] cmp jmp instructions
 - [x] unconditional jmp instruction
-- [ ] conditional jmp instuctions
+- [x] conditional jmp instuctions
 - [ ] standard io instuctions
 
 ## Contributing
