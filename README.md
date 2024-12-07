@@ -35,7 +35,7 @@ Contact me at: aravindim@yahoo.com
     - [x] fcmp jmp instructions
     - [x] ccmp jmp instructions
     - [x] unconditional jmp instruction (jmp)
-- [x] conditional jmp instuctions (je, jne, jl, jg, jle, jge)
+- [x] conditional jmp instuctions
     - [x] je instruction
     - [x] jne instruction
     - [x] jl instruction
