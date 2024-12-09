@@ -305,14 +305,27 @@ impl Machine {
         }
     }
 
+    fn heap_get(&self, address: usize) -> Result<Data, MachineException> {
+        self.heap
+            .get(address)
+            .ok_or(MachineException::SegmentationFault)
+            .cloned()
+    }
+
+    fn heap_put(&mut self, address: usize, data: Data) -> Result<(), MachineException> {
+        let pointer = self
+            .heap
+            .get_mut(address as usize)
+            .ok_or(MachineException::SegmentationFault)?;
+        *pointer = data;
+        Ok(())
+    }
+
     fn load(&mut self, address: Data) -> Result<(), MachineException> {
         match address {
             Data::Int(address) => {
-                let word = self
-                    .heap
-                    .get(address as usize)
-                    .ok_or(MachineException::SegmentationFault)?;
-                self.push(word.clone())?;
+                let word = self.heap_get(address as usize)?;
+                self.push(word)?;
                 Ok(())
             }
             _ => Err(MachineException::MalformedOperand),
@@ -323,11 +336,7 @@ impl Machine {
         let word = self.pop()?;
         match address {
             Data::Int(address) => {
-                let pointer = self
-                    .heap
-                    .get_mut(address as usize)
-                    .ok_or(MachineException::SegmentationFault)?;
-                *pointer = word;
+                self.heap_put(address as usize, word)?;
                 Ok(())
             }
             _ => Err(MachineException::MalformedOperand),
@@ -452,6 +461,20 @@ impl Machine {
                             }
                             Data::Char(value) => {
                                 print!("{}", value);
+                            }
+                        }
+                        result = None;
+                        self.pc += 1;
+                    }
+                    "aprint" => {
+                        let mut laddress = self.pop()?.to_int() as usize;
+                        loop {
+                            let character = self.heap_get(laddress)?.to_char()?;
+                            if character == '\0' {
+                                break;
+                            } else {
+                                print!("{}", character);
+                                laddress += 1;
                             }
                         }
                         result = None;

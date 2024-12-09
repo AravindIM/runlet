@@ -48,7 +48,7 @@ Contact me at: aravindim@yahoo.com
             - [x] jge instruction
     - [ ] syscall
         - [x] lprint syscall
-        - [ ] aprint syscall
+        - [x] aprint syscall
         - [ ] linput syscall
         - [ ] ainput syscall
 
