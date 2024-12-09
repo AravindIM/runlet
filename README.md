@@ -52,6 +52,184 @@ Contact me at: aravindim@yahoo.com
         - [ ] linput syscall
         - [ ] ainput syscall
 
+## Usage
+
+1. Git clone the repo
+2. Cd into the directory
+3. Run the binary
+```sh
+cargo run -- filename.asm
+```
+
+## Instuction Set
+
+### 1. Labels
+
+Labels can only contain alphabets, numbers and underscores and it must start with either a character or an underscore:
+```asm
+label_name1:
+```
+
+### 2. Push
+
+1. Push an integer to stack
+```asm
+push 42
+```
+2. Push a float point number to stack
+```asm
+push 3.14
+```
+3. Push a character to stack
+```asm
+push 'a'
+```
+
+### 3. Pop
+
+1. Pop a value from stack
+```asm
+pop
+```
+
+### 4. Mathematical Operations
+
+Runlet will try to convert the values based on the datatype of the operation performed
+
+1. Integer addition of values from stack in the order they were popped from it
+```asm
+iadd
+```
+2. Integer subtaction of values from stack in the order they were popped from it
+```asm
+isub
+```
+3. Integer multiplication of values from stack in the order they were popped from it
+```asm
+isub
+```
+4. Integer division of values from stack in the order they were popped from it
+```asm
+idiv
+```
+5. Integer modulus operation of values from stack in the order they were popped from it
+```asm
+imod
+```
+6. Floating point addition of values from stack in the order they were popped from it
+```asm
+fadd
+```
+7. Floating point subtaction of values from stack in the order they were popped from it
+```asm
+fsub
+```
+8. Floating point multiplication of values from stack in the order they were popped from it
+```asm
+fsub
+```
+9. Floating point division of values from stack in the order they were popped from it
+```asm
+fdiv
+```
+
+### 5. Comparison Operators
+
+Runlet stores back the result of comparison back to stack which is 0 if equal, -1 if less than, and 1 if equal
+
+1. Integer comparison of values from stack in the order they were popped from it
+```asm
+icmp
+```
+2. Floating point comparison of values from stack in the order they were popped from it
+```asm
+fcmp
+```
+3. Character comparison of values from stack in the order they were popped from it
+```asm
+ccmp
+```
+
+### 6. Jump Instructions
+
+Runlet pops the value from stack as input for jump operation (except unconditional jump) and considers 0 as equal, -1 as less than and 1 as greater than
+
+1. Unconditional jump
+```asm
+jmp
+```
+2. Jump if equal
+```asm
+je
+```
+3. Jump if not equal
+```asm
+jne
+```
+4. Jump if less than
+```asm
+jl
+```
+5. Jump if greater than
+```asm
+jl
+```
+6. Jump if less than or equal to
+```asm
+jle
+```
+7. Jump if greater than or equal to
+```asm
+jge
+```
+
+### 7. Load and Store Instructions
+
+Load value onto stack or store them on heap from stack
+Runlet pops the value from stack as input address for local load and local store instruction
+
+1. Local load (Load from address on stack)
+```asm
+lload
+```
+2. Local store (Load from address on stack)
+```asm
+lstore
+```
+3. Load value to stack from address
+```asm
+aload <address>
+```
+eg:
+```asm
+aload 2
+```
+3. Store value on stack to address
+```asm
+astore <address>
+```
+eg:
+```asm
+astore 2
+```
+
+### 8. System Calls
+
+Runlet pops the value from stack as input address for address print
+System calls follow the format of
+```asm
+syscall <syscall-name>
+```
+
+1. Print value on stack while converting them to string
+```asm
+syscall lprint
+```
+2. Print value on heap pointed by the address on stack
+```asm
+syscall aprint
+```
+
 
 ## Contributing
 - Open to contributions
