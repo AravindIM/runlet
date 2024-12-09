@@ -440,6 +440,27 @@ impl Machine {
                         self.pc += 1;
                     }
                 },
+                MachineInstruction::Syscall(syscall) => match syscall.as_str() {
+                    "lprint" => {
+                        let lvalue = self.pop()?;
+                        match lvalue {
+                            Data::Int(value) => {
+                                print!("{}", value);
+                            }
+                            Data::Float(value) => {
+                                print!("{:?}", value);
+                            }
+                            Data::Char(value) => {
+                                print!("{}", value);
+                            }
+                        }
+                        result = None;
+                        self.pc += 1;
+                    }
+                    _ => {
+                        return Err(MachineException::InvalidSyscall);
+                    }
+                },
             }
         }
         Ok(result)
@@ -452,6 +473,7 @@ pub enum MachineException {
     MalformedOperand,
     Arithmetic,
     SegmentationFault,
+    InvalidSyscall,
 }
 
 impl Debug for MachineException {
@@ -462,6 +484,7 @@ impl Debug for MachineException {
             Self::MalformedOperand => write!(f, "Malformed Operand Exception"),
             Self::Arithmetic => write!(f, "Arithmetic Exception"),
             Self::SegmentationFault => write!(f, "Segmentation Fault"),
+            Self::InvalidSyscall => write!(f, "Invalid Syscall Exception"),
         }
     }
 }
@@ -485,6 +508,7 @@ pub enum MachineInstruction {
     Jmp(Jmp, String),
     Load(Option<Data>),
     Store(Option<Data>),
+    Syscall(String),
 }
 
 #[derive(Clone)]

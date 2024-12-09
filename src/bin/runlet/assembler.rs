@@ -288,6 +288,15 @@ fn assemble_string(code: &str, text_segment_end: usize) -> Result<AssemblerOutpu
                         }
                         None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
                     },
+                    "syscall" => match operand {
+                        Some(operand) => {
+                            assembler_output
+                                .instructions
+                                .push(MachineInstruction::Syscall(parse_syscall(operand)?));
+                            assembler_output.text_segment_end += 1;
+                        }
+                        None => return Err(AssemblerError::MalformedInstruction(line.to_string())),
+                    },
                     _ => return Err(AssemblerError::UnknownInstruction(operation.to_string())),
                 }
             }
@@ -357,6 +366,16 @@ fn parse_label(raw_string: &str) -> Option<String> {
         }
     }
     return None;
+}
+
+fn parse_syscall(raw_string: &str) -> Result<String, AssemblerError> {
+    let target_regex = Regex::new(r"^([a-z]+)$").unwrap();
+    if let Some(captures) = target_regex.captures(raw_string) {
+        if let Some(label) = captures.get(0) {
+            return Ok(label.as_str().to_string());
+        }
+    }
+    return Err(AssemblerError::InvalidOperand(raw_string.to_string()));
 }
 
 pub enum AssemblerError {

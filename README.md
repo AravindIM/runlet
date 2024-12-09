@@ -46,7 +46,12 @@ Contact me at: aravindim@yahoo.com
             - [x] jg instruction
             - [x] jle instruction
             - [x] jge instruction
-    - [ ] standard io instuctions
+    - [ ] syscall
+        - [x] lprint syscall
+        - [ ] aprint syscall
+        - [ ] linput syscall
+        - [ ] ainput syscall
+
 
 ## Contributing
 - Open to contributions
