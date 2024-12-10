@@ -66,6 +66,7 @@ Contact me at: aravindim@yahoo.com
     - [ ] function call instructions
         - [ ] call instruction
         - [ ] ret instruction
+    - [ ] heap allocation instructions
     - [ ] syscall
         - [x] lprint syscall
         - [x] aprint syscall
