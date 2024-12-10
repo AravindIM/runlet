@@ -63,6 +63,9 @@ Contact me at: aravindim@yahoo.com
             - [x] jg instruction
             - [x] jle instruction
             - [x] jge instruction
+    - [ ] function call instructions
+        - [ ] call instruction
+        - [ ] ret instruction
     - [ ] syscall
         - [x] lprint syscall
         - [x] aprint syscall
