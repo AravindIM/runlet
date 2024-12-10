@@ -1,18 +1,31 @@
 # Runlet
 
-## Test and Deploy
-Use the built-in continuous integration in GitLab.
-
 ## Usage
+
+1. Install Rust: https://www.rust-lang.org/tools/install
+2. Git clone the repo
+```sh
+git clone https://gitlab.com/AravindIM/runlet
 ```
-cargo run
+3. Cd into the directory
+```sh
+cd runlet
+```
+4. Create a file containing the IR Code
+5. Run the binary
+```sh
+cargo run -- <file-path>
+```
+eg:
+```sh
+cargo run -- ./test.asm
 ```
 
 ## Support
 Contact me at: aravindim@yahoo.com
 
 ## Roadmap
-- [x] Assemble File
+- [x] Assembler for assembling file
 - [ ] Instruction Set
     - [x] push instruction
     - [x] pop instruction
@@ -52,14 +65,6 @@ Contact me at: aravindim@yahoo.com
         - [ ] linput syscall
         - [ ] ainput syscall
 
-## Usage
-
-1. Git clone the repo
-2. Cd into the directory
-3. Run the binary
-```sh
-cargo run -- filename.asm
-```
 
 ## Instuction Set
 
