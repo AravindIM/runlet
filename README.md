@@ -39,6 +39,10 @@ Contact me at: aravindim@yahoo.com
         - [x] fsub instructions
         - [x] fmul instructions
         - [x] fdiv instructions
+    - [ ] logical operation instructions
+        - [ ] and instruction
+        - [ ] or instruction
+        - [ ] not instruction
     - [x] load instructions
         - [x] lload instruction
         - [x] aload instruction
