@@ -12,7 +12,7 @@ git clone https://gitlab.com/AravindIM/runlet
 cd runlet
 ```
 4. Create a file containing the IR Code
-5. Run the binary
+5. Run the file
 ```sh
 cargo run -- <file-path>
 ```
