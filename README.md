@@ -106,7 +106,7 @@ isub
 ```
 3. Integer multiplication of values from stack in the order they were popped from it
 ```asm
-isub
+imul
 ```
 4. Integer division of values from stack in the order they were popped from it
 ```asm
@@ -126,7 +126,7 @@ fsub
 ```
 8. Floating point multiplication of values from stack in the order they were popped from it
 ```asm
-fsub
+fmul
 ```
 9. Floating point division of values from stack in the order they were popped from it
 ```asm
