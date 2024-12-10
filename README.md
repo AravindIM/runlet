@@ -68,14 +68,14 @@ Contact me at: aravindim@yahoo.com
 
 ## Instuction Set
 
-### 1. Labels
+### Labels
 
 Labels can only contain alphabets, numbers and underscores and it must start with either a character or an underscore:
 ```asm
 label_name1:
 ```
 
-### 2. Push
+### Push
 
 1. Push an integer to stack
 ```asm
@@ -90,14 +90,14 @@ push 3.14
 push 'a'
 ```
 
-### 3. Pop
+### Pop
 
 1. Pop a value from stack
 ```asm
 pop
 ```
 
-### 4. Mathematical Operations
+### Mathematical Operations
 
 Runlet will try to convert the values based on the datatype of the operation performed
 
@@ -138,7 +138,7 @@ fmul
 fdiv
 ```
 
-### 5. Comparison Operators
+### Comparison Operators
 
 Runlet stores back the result of comparison back to stack which is 0 if equal, -1 if less than, and 1 if equal
 
@@ -155,7 +155,7 @@ fcmp
 ccmp
 ```
 
-### 6. Jump Instructions
+### Jump Instructions
 
 Runlet pops the value from stack as input for jump operation (except unconditional jump) and considers 0 as equal, -1 as less than and 1 as greater than
 
@@ -188,7 +188,7 @@ jle
 jge
 ```
 
-### 7. Load and Store Instructions
+### Load and Store Instructions
 
 Load value onto stack or store them on heap from stack
 
@@ -210,7 +210,7 @@ eg:
 ```asm
 aload 2
 ```
-3. Store value on stack to address
+4. Store value on stack to address
 ```asm
 astore <address>
 ```
@@ -219,7 +219,7 @@ eg:
 astore 2
 ```
 
-### 8. System Calls
+### System Calls
 
 Runlet pops the value from stack as input address for address print
 
