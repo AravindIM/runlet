@@ -191,6 +191,7 @@ jge
 ### 7. Load and Store Instructions
 
 Load value onto stack or store them on heap from stack
+
 Runlet pops the value from stack as input address for local load and local store instruction
 
 1. Local load (Load from address on stack)
@@ -221,6 +222,7 @@ astore 2
 ### 8. System Calls
 
 Runlet pops the value from stack as input address for address print
+
 System calls follow the format of
 ```asm
 syscall <syscall-name>
